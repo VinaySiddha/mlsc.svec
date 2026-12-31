@@ -1,9 +1,7 @@
-
 import { getEventById } from "@/app/actions";
 import { EventForm } from "@/components/event-form";
 import { MLSCLogo } from "@/components/icons";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ArrowLeft } from "lucide-react";
 import { headers } from "next/headers";
 import Link from "next/link";
@@ -27,16 +25,21 @@ export default async function EditEventPage({ params }: { params: Promise<{ id: 
     }
 
     return (
-         <div className="flex flex-col min-h-screen">
-            <header className="py-4 px-4 sm:px-6 md:px-8 border-b sticky top-0 bg-background/80 backdrop-blur-sm z-10">
-                <div className="container mx-auto flex items-center justify-between gap-4">
-                    <div className="flex items-center gap-4">
-                        <MLSCLogo className="h-10 w-10 text-primary" />
-                        <h1 className="text-2xl font-bold tracking-tight text-foreground">
-                            Edit Event
-                        </h1>
+        <div className="flex flex-col min-h-screen bg-black">
+            <header className="py-4 px-4 sm:px-6 md:px-8 border-b border-white/[0.08] sticky top-0 bg-black/80 backdrop-blur-xl z-20">
+                <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
+                    <div className="flex items-center gap-3.5">
+                        <MLSCLogo className="h-9 w-9 text-primary" />
+                        <div>
+                            <h1 className="text-lg sm:text-xl font-bold tracking-tight text-white leading-none">
+                                Edit Event
+                            </h1>
+                            <p className="text-xs text-white/45 mt-1 truncate max-w-[260px] sm:max-w-md">
+                                Updating {event.title}
+                            </p>
+                        </div>
                     </div>
-                     <Button asChild variant="glass">
+                    <Button asChild variant="glass" size="sm">
                         <Link href="/admin/events">
                             <ArrowLeft className="mr-2 h-4 w-4" />
                             Back to Events
@@ -45,20 +48,10 @@ export default async function EditEventPage({ params }: { params: Promise<{ id: 
                 </div>
             </header>
             <main className="flex-1 p-4 sm:p-6 md:p-8">
-                <div className="container mx-auto">
-                     <Card className="max-w-3xl mx-auto glass-card">
-                        <CardHeader>
-                            <CardTitle>Edit Event Details</CardTitle>
-                            <CardDescription>
-                                Update the details for the event below.
-                            </CardDescription>
-                        </CardHeader>
-                        <CardContent>
-                            <EventForm event={event} />
-                        </CardContent>
-                    </Card>
+                <div className="max-w-7xl mx-auto">
+                    <EventForm event={event} />
                 </div>
             </main>
         </div>
-    )
+    );
 }
