@@ -26,10 +26,10 @@ export default async function AttendancePage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-black tracking-tighter text-white uppercase italic">
+        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
           Interview <span className="text-[#4285F4]">Attendance</span>
         </h1>
-        <p className="text-zinc-500 text-[10px] font-bold uppercase tracking-widest mt-1">
+        <p className="text-zinc-500 text-xs mt-1">
           Mark and monitor candidate check-ins for active interviews
         </p>
       </div>

@@ -1,14 +1,7 @@
-import { IosLoader } from '@/components/ui/ios-loader';
-
 export default function RootLoading() {
   return (
-    <div className="fixed inset-0 z-[9999] flex flex-col items-center justify-center bg-black/60 backdrop-blur-md">
-      <div className="p-6 rounded-3xl bg-zinc-950/80 border border-white/10 shadow-[0_0_50px_rgba(0,0,0,0.8)] flex flex-col items-center gap-3 backdrop-blur-xl">
-        <IosLoader size="lg" color="text-white" />
-        <span className="text-[11px] font-bold uppercase tracking-widest text-white/70 animate-pulse">
-          Loading...
-        </span>
-      </div>
+    <div className="fixed top-0 left-0 right-0 z-[9999] pointer-events-none h-[2.5px] overflow-hidden bg-transparent">
+      <div className="h-full w-2/3 animate-pulse bg-gradient-to-r from-[#4285F4] via-[#60A5FA] to-[#34A853] shadow-[0_0_10px_rgba(66,133,244,0.7)]" />
     </div>
   );
 }

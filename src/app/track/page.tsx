@@ -445,7 +445,7 @@ export default function TrackPage() {
       {/* Footer */}
       <div className="border-t border-white/[0.04] mt-16 py-6 text-center">
         <p className="text-[11px] text-white/20 font-medium">
-          © 2026 Microsoft Learn Student Chapter — SVEC &nbsp;·&nbsp; #MLSC4.0
+          © 2027 Microsoft Learn Student Chapter — SVEC &nbsp;·&nbsp; #MLSC4.0
         </p>
       </div>
 

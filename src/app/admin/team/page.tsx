@@ -33,27 +33,27 @@ export default async function TeamManagementPage() {
         <div className="space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
-                    <h1 className="text-3xl font-black tracking-tighter text-slate-900 dark:text-white uppercase italic">
-                        Manage <span className="text-[#FBBC04]">Team</span>
+                    <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
+                        Manage Team
                     </h1>
-                    <p className="text-slate-400 dark:text-zinc-500 text-[10px] font-bold uppercase tracking-widest mt-1">Create, update, and manage all core team members</p>
+                    <p className="text-xs text-white/45 mt-1">Create, update, and manage all core team members.</p>
                 </div>
-                <div className="flex items-center gap-4">
-                    <Button asChild variant="outline" className="rounded-full px-6 bg-white dark:bg-zinc-900 border-slate-200 dark:border-zinc-800">
-                        <Link href="/admin/team/new">
-                            <PlusCircle className="mr-2 h-4 w-4 text-[#FBBC04]" />
-                            Add Member
-                        </Link>
-                    </Button>
-                    <Button asChild variant="ghost" className="rounded-full px-6 text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-zinc-800/50">
+                <div className="flex items-center gap-2.5">
+                    <Button asChild variant="outline" className="h-9 rounded-xl px-4 bg-[#0B0B0D] border-white/10 text-xs font-semibold text-white/80 hover:bg-white/[0.06]">
                         <Link href="/admin/team/categories">
                             Categories
+                        </Link>
+                    </Button>
+                    <Button asChild className="h-9 rounded-xl px-4 bg-[#4285F4] text-xs font-semibold text-white hover:bg-[#3367D6]">
+                        <Link href="/admin/team/new">
+                            <PlusCircle className="mr-2 h-4 w-4" />
+                            Add Member
                         </Link>
                     </Button>
                 </div>
             </div>
 
-            <div className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-2xl p-6 md:p-8 shadow-sm">
+            <div className="bg-[#0B0B0D] border border-white/[0.08] rounded-2xl p-4 sm:p-6">
                 <TeamMembersTable members={members} hasPending={hasPending} hasActive={hasActive} />
             </div>
         </div>

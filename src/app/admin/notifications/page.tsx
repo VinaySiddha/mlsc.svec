@@ -111,22 +111,22 @@ export default function NotificationsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-black tracking-tighter text-slate-900 dark:text-white uppercase italic">
-          Announcement <span className="text-[#4285F4]">Ticker</span>
+        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
+          Announcement Ticker
         </h1>
-        <p className="text-slate-400 dark:text-zinc-500 text-[10px] font-bold uppercase tracking-widest mt-1">Manage public website top scrolling announcement bar content</p>
+        <p className="text-xs text-white/45 mt-1">Manage the scrolling announcement bar at the top of the public website.</p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
         {/* Form to add notifications */}
-        <Card className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-2xl shadow-sm">
-          <CardHeader className="p-6 border-b border-slate-100 dark:border-zinc-800">
-            <CardTitle className="text-sm font-bold text-slate-950 dark:text-white uppercase tracking-widest">Add Announcement</CardTitle>
-            <CardDescription className="text-xs text-slate-400 dark:text-zinc-500">
-              Add a new scrolling announcement message to the ticker at the top of the public website.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="p-6">
+        <div className="rounded-2xl border border-white/[0.08] bg-[#0B0B0D] overflow-hidden">
+          <div className="p-5 border-b border-white/[0.06]">
+            <h2 className="text-sm font-semibold text-white">Add Announcement</h2>
+            <p className="text-xs text-white/45 mt-1">
+              Publish a new message to the top scrolling ticker.
+            </p>
+          </div>
+          <div className="p-5">
             <Form {...form}>
               <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
                 <FormField
@@ -136,13 +136,13 @@ export default function NotificationsPage() {
                     <FormItem>
                       <FormLabel className="sr-only">Message</FormLabel>
                       <FormControl>
-                        <Input placeholder="Enter announcement text (e.g., Chapter 4.0 recruitment is live!)..." {...field} className="rounded-xl border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 text-sm focus:ring-[#4285F4] focus:border-transparent" />
+                        <Input placeholder="e.g., Chapter 4.0 recruitment is live!" {...field} className="h-10 rounded-xl border-white/10 bg-[#050507] text-sm text-white placeholder:text-white/30" />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
                   )}
                 />
-                <Button type="submit" disabled={isSubmitting} className="w-full rounded-xl bg-[#4285F4] hover:bg-[#4285F4]/90 text-white font-bold text-xs py-5">
+                <Button type="submit" disabled={isSubmitting} className="w-full h-10 rounded-xl bg-[#4285F4] hover:bg-[#3367D6] text-white font-semibold text-xs">
                   {isSubmitting ? (
                     <Loader2 className="h-4 w-4 animate-spin mr-2" />
                   ) : (
@@ -152,33 +152,33 @@ export default function NotificationsPage() {
                 </Button>
               </form>
             </Form>
-          </CardContent>
-        </Card>
+          </div>
+        </div>
 
         {/* List of current notifications */}
-        <Card className="lg:col-span-2 bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-2xl shadow-sm">
-          <CardHeader className="p-6 border-b border-slate-100 dark:border-zinc-800">
-              <CardTitle className="text-sm font-bold text-slate-950 dark:text-white uppercase tracking-widest">Current Scrolled Announcements</CardTitle>
-              <CardDescription className="text-xs text-slate-400 dark:text-zinc-500">
-                  These messages are currently looping on the top announcement bar of the public portal.
-              </CardDescription>
-          </CardHeader>
-          <CardContent className="p-6">
+        <div className="lg:col-span-2 rounded-2xl border border-white/[0.08] bg-[#0B0B0D] overflow-hidden">
+          <div className="p-5 border-b border-white/[0.06]">
+              <h2 className="text-sm font-semibold text-white">Active Announcements</h2>
+              <p className="text-xs text-white/45 mt-1">
+                  Currently looping across the public portal header.
+              </p>
+          </div>
+          <div className="p-5">
               {isLoading ? (
                   <div className="flex justify-center items-center h-24">
-                      <Loader2 className="h-6 w-6 animate-spin text-[#4285F4]" />
+                      <Loader2 className="h-5 w-5 animate-spin text-[#4285F4]" />
                   </div>
               ) : notifications.length > 0 ? (
-                  <ul className="divide-y divide-slate-100 dark:divide-zinc-800/60">
+                  <ul className="divide-y divide-white/[0.05]">
                       {notifications.map((notification) => (
-                          <li key={notification.id} className="flex items-center justify-between py-3.5 first:pt-0 last:pb-0">
-                              <p className="text-sm text-slate-700 dark:text-zinc-300 font-medium">{notification.message}</p>
+                          <li key={notification.id} className="flex items-center justify-between gap-3 py-3.5 first:pt-0 last:pb-0">
+                              <p className="text-sm text-white/85 font-medium">{notification.message}</p>
                               <Button
                                   variant="ghost"
                                   size="icon"
                                   onClick={() => handleDelete(notification.id)}
                                   disabled={isDeleting === notification.id}
-                                  className="h-9 w-9 hover:bg-red-50 dark:hover:bg-red-950/20 text-red-500 rounded-lg shrink-0"
+                                  className="h-8 w-8 hover:bg-rose-500/15 text-white/40 hover:text-rose-400 rounded-lg shrink-0"
                               >
                                   {isDeleting === notification.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
                               </Button>
@@ -186,10 +186,10 @@ export default function NotificationsPage() {
                       ))}
                   </ul>
               ) : (
-                  <p className="text-center text-slate-400 dark:text-zinc-500 text-xs py-8 font-semibold uppercase tracking-wider">No notifications found.</p>
+                  <p className="text-center text-white/40 text-xs py-8">No announcements active.</p>
               )}
-          </CardContent>
-        </Card>
+          </div>
+        </div>
       </div>
 
       <ConfirmDeleteDialog

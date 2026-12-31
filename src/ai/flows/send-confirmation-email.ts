@@ -288,7 +288,7 @@ export async function sendConfirmationEmail(input: ConfirmationEmailInput): Prom
                         <tr>
                           <td style="font-family:'Roboto',Arial,sans-serif;font-size:12px;
                             line-height:18px;color:#80868b;">
-                            © 2026 Microsoft Learn Student Chapter — SVEC<br><br>
+                            © 2027 Microsoft Learn Student Chapter — SVEC<br><br>
                             This is an automated confirmation email sent because you submitted an
                             application through our MLSC 4.0 recruitment portal. Please do not
                             reply directly to this message. For support, contact the club representatives.

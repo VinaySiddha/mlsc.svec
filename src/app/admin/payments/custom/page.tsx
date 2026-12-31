@@ -38,8 +38,8 @@ export default async function AdminCustomPaymentsPage() {
   return (
     <div className="container mx-auto py-6">
       <Suspense fallback={
-        <div className="flex h-[450px] w-full items-center justify-center rounded-2xl border border-dashed border-slate-200 dark:border-zinc-800/80 bg-white/5 backdrop-blur-sm">
-          <p className="text-xs font-bold text-slate-400 dark:text-zinc-500 animate-pulse uppercase tracking-wider">
+        <div className="flex h-[450px] w-full items-center justify-center rounded-2xl border border-dashed border-white/[0.08]/80 bg-white/5 backdrop-blur-sm">
+          <p className="text-xs font-bold text-white/45 animate-pulse uppercase tracking-wider">
             Loading Custom Payment Configurer...
           </p>
         </div>

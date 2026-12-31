@@ -256,3 +256,95 @@
   animation: ios-spinner 1s linear infinite;
 }
 
+/* =========================================================
+   ADMIN BENTO COMMAND CENTER DESIGN SYSTEM
+   Scoped to .admin-bento-scope so public pages are untouched.
+========================================================= */
+
+@keyframes admin-enter {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-admin-enter {
+  animation: admin-enter 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.admin-bento-scope {
+  --admin-canvas: #050507;
+  --admin-surface: #0b0b0d;
+  --admin-surface-hover: #111115;
+  --admin-border: rgba(255, 255, 255, 0.08);
+  --admin-accent: #4285f4;
+  background-color: var(--admin-canvas);
+  color: #ffffff;
+}
+
+.admin-bento-scope .glass-card,
+.admin-bento-scope .apple-card,
+.admin-bento-scope .bento-card {
+  background-color: var(--admin-surface);
+  border: 1px solid var(--admin-border);
+  border-radius: 1rem;
+  box-shadow: 0 1px 0 0 rgba(255, 255, 255, 0.03) inset;
+  color: #ffffff;
+}
+
+/* Normalize legacy dark-mode section headings & subpage card surfaces */
+.admin-bento-scope h1 {
+  font-style: normal;
+  letter-spacing: -0.025em;
+}
+
+.admin-bento-scope table {
+  border-color: var(--admin-border);
+}
+
+.admin-bento-scope th {
+  background-color: rgba(255, 255, 255, 0.02);
+  color: rgba(255, 255, 255, 0.48);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.admin-bento-scope td {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.admin-bento-scope tbody tr {
+  transition: background-color 140ms ease;
+}
+
+.admin-bento-scope tbody tr:hover {
+  background-color: rgba(255, 255, 255, 0.025);
+}
+
+/* Prevent printable receipts from inheriting dark canvas when printing */
+@media print {
+  .admin-bento-scope {
+    background-color: #ffffff !important;
+    color: #000000 !important;
+  }
+}
+
+/* Subtle dark scrollbars inside admin */
+.admin-bento-scope ::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+.admin-bento-scope ::-webkit-scrollbar-track {
+  background: transparent;
+}
+.admin-bento-scope ::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+}
+.admin-bento-scope ::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.22);
+}
+

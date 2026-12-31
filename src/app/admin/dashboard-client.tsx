@@ -1,24 +1,46 @@
-"use client";
+'use client';
 
-import React from "react";
-import { 
-  Users, 
-  Calendar, 
-  Megaphone, 
-  Settings, 
-  Activity, 
-  FileText, 
-  CheckCircle2, 
-  PlayCircle, 
-  Clock, 
-  ChevronRight,
+import React, { useMemo, useState } from 'react';
+import Link from 'next/link';
+import {
+  Activity,
+  AlertTriangle,
+  ArrowUpRight,
+  BarChart3,
+  BrainCircuit,
+  Bug,
+  CalendarDays,
+  CalendarPlus,
+  ClipboardList,
+  Clock,
+  Coins,
+  CreditCard,
+  FilePlus2,
+  FileText,
+  Flag,
+  GitPullRequest,
+  Globe,
+  LayoutTemplate,
+  Megaphone,
+  MessageSquare,
+  ReceiptText,
+  ScrollText,
+  Search,
+  Settings,
+  Shield,
+  SlidersHorizontal,
+  Sparkles,
+  Star,
+  Upload,
   UserCheck,
-  Coins
-} from "lucide-react";
-import Link from "next/link";
-import { motion } from "framer-motion";
-import { DashboardCharts } from "@/components/admin/dashboard-charts";
-import { cn } from "@/lib/utils";
+  UserPlus,
+  Users,
+  Wallet,
+  X,
+} from 'lucide-react';
+import { Input } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
+import { ROLES } from '@/lib/roles';
 
 interface Milestone {
   name: string;
@@ -52,33 +74,21 @@ interface DashboardClientProps {
   applications: any[];
 }
 
-const domainLabels: Record<string, string> = {
-  gen_ai: "Generative AI",
-  ds_ml: "Data Science & ML",
-  azure: "Azure Cloud",
-  web_app: "Web & App Development",
-  event_management: "Event Management",
-  public_relations: "Public Relations",
-  media_marketing: "Media Marketing",
-  creativity: "Creativity",
-};
+interface HubOption {
+  title: string;
+  description: string;
+  href: string;
+  icon: React.ElementType;
+  tone: string;
+  badge?: string;
+  external?: boolean;
+}
 
-function formatRelativeTime(dateStr: string) {
-  try {
-    const date = new Date(dateStr);
-    const now = new Date();
-    const diffMs = now.getTime() - date.getTime();
-    const diffMins = Math.floor(diffMs / (1000 * 60));
-    const diffHours = Math.floor(diffMins / 60);
-    const diffDays = Math.floor(diffHours / 24);
-
-    if (diffMins < 1) return 'Just now';
-    if (diffMins < 60) return `${diffMins}m ago`;
-    if (diffHours < 24) return `${diffHours}h ago`;
-    return `${diffDays}d ago`;
-  } catch (e) {
-    return 'Recently';
-  }
+interface HubGroup {
+  id: string;
+  title: string;
+  description: string;
+  options: HubOption[];
 }
 
 export function AdminDashboardClient({
@@ -90,401 +100,519 @@ export function AdminDashboardClient({
   hiredApps,
   pendingApps,
   isHiringOpen,
-  recentApplications,
-  roadmap,
   totalDonationsAmount,
-  paidDonationsCount,
   pendingDonationsCount,
-  recentDonations,
-  applications
 }: DashboardClientProps) {
-  
-  const title = userRole === 'view_only'
-    ? `APPLICATIONS OBSERVER DASHBOARD — Chapter ${adminChapter}`
-    : panelDomain 
-    ? `${domainLabels[panelDomain] || 'Panel'} Dashboard — Chapter ${adminChapter}` 
-    : `SUPERADMIN CONTROL CENTER — Chapter ${adminChapter}`;
+  const [search, setSearch] = useState('');
 
-  const containerVariants = {
-    hidden: { opacity: 0 },
-    show: {
-      opacity: 1,
-      transition: {
-        staggerChildren: 0.05
-      }
+  const isFullAdmin = userRole === ROLES.SUPER_ADMIN || userRole === 'admin';
+  const canSeeEvents =
+    userRole === ROLES.SUPER_ADMIN || userRole === 'admin' || userRole === ROLES.EVENT_ADMIN;
+  const canSeeContent =
+    userRole === ROLES.SUPER_ADMIN ||
+    userRole === 'admin' ||
+    userRole === ROLES.COMMUNITY_MODERATOR;
+  const canSeeApplications =
+    userRole === ROLES.SUPER_ADMIN ||
+    userRole === 'admin' ||
+    userRole === 'panel' ||
+    userRole === 'common_panel' ||
+    userRole === 'view_only';
+
+  const groups: HubGroup[] = useMemo(() => {
+    const list: HubGroup[] = [];
+
+    if (canSeeEvents) {
+      list.push({
+        id: 'events',
+        title: 'Events & Registrations',
+        description: 'Create events, track attendees, scan QR passes, and export Excel workbooks.',
+        options: [
+          {
+            title: 'All Events',
+            description: 'Browse, edit, search, and manage every chapter event.',
+            href: '/admin/events',
+            icon: CalendarDays,
+            tone: 'border-[#4285F4]/25 bg-[#4285F4]/10 text-[#669DF6]',
+          },
+          {
+            title: 'Registrations Hub',
+            description: 'View registrant lists and download 2-sheet .xlsx exports.',
+            href: '/admin/events/registrations',
+            icon: ClipboardList,
+            tone: 'border-emerald-500/25 bg-emerald-500/10 text-emerald-400',
+          },
+          {
+            title: 'Create Event',
+            description: 'Publish a new workshop, hackathon, talk, or bootcamp.',
+            href: '/admin/events/new',
+            icon: CalendarPlus,
+            tone: 'border-cyan-500/25 bg-cyan-500/10 text-cyan-300',
+          },
+          {
+            title: 'Public Events Page',
+            description: 'Preview how students see upcoming events live.',
+            href: '/events',
+            icon: Globe,
+            tone: 'border-white/[0.1] bg-white/[0.04] text-white/75',
+            external: true,
+          },
+        ],
+      });
     }
-  };
 
-  const itemVariants = {
-    hidden: { opacity: 0, y: 10 },
-    show: { opacity: 1, y: 0, transition: { type: "spring", stiffness: 300, damping: 24 } }
-  };
+    if (canSeeApplications) {
+      const hiringOptions: HubOption[] = [
+        {
+          title: 'All Applications',
+          description: 'Review candidate submissions, scores, and statuses.',
+          href: '/admin/applications',
+          icon: FileText,
+          tone: 'border-[#4285F4]/25 bg-[#4285F4]/10 text-[#669DF6]',
+          badge: pendingApps > 0 ? `${pendingApps} pending` : undefined,
+        },
+        {
+          title: 'Attendance Tracker',
+          description: 'Mark interview check-ins and attendance live.',
+          href: '/admin/attendance',
+          icon: UserCheck,
+          tone: 'border-emerald-500/25 bg-emerald-500/10 text-emerald-400',
+        },
+      ];
+
+      if (isFullAdmin) {
+        hiringOptions.push(
+          {
+            title: 'Recommended',
+            description: 'Shortlisted and manually selected candidates.',
+            href: '/admin/applications/recommended',
+            icon: Star,
+            tone: 'border-amber-500/25 bg-amber-500/10 text-amber-300',
+            badge: hiredApps > 0 ? `${hiredApps} hired` : undefined,
+          },
+          {
+            title: 'Hiring Settings',
+            description: 'Toggle hiring gate, seats, and cycle configuration.',
+            href: '/admin/hiring-settings',
+            icon: SlidersHorizontal,
+            tone: 'border-violet-500/25 bg-violet-500/10 text-violet-300',
+            badge: isHiringOpen ? 'Open' : 'Closed',
+          },
+          {
+            title: 'Set Deadline',
+            description: 'Schedule or update the application close deadline.',
+            href: '/admin/deadline',
+            icon: Clock,
+            tone: 'border-rose-500/25 bg-rose-500/10 text-rose-300',
+          }
+        );
+      }
+
+      list.push({
+        id: 'applications',
+        title: 'Hiring & Applications',
+        description: 'Recruitment pipeline tools, interview tracking, and cycle settings.',
+        options: hiringOptions,
+      });
+    }
+
+    if (isFullAdmin || canSeeContent) {
+      const peopleOptions: HubOption[] = [];
+      if (isFullAdmin) {
+        peopleOptions.push(
+          {
+            title: 'User Management',
+            description: 'Manage accounts, roles, permissions, and profiles.',
+            href: '/admin/users',
+            icon: Shield,
+            tone: 'border-[#4285F4]/25 bg-[#4285F4]/10 text-[#669DF6]',
+          },
+          {
+            title: 'Team Roster',
+            description: 'Manage active chapter members and onboarding invites.',
+            href: '/admin/team',
+            icon: Users,
+            tone: 'border-emerald-500/25 bg-emerald-500/10 text-emerald-400',
+            badge: totalTeamSize > 0 ? `${totalTeamSize}` : undefined,
+          },
+          {
+            title: 'Team Categories',
+            description: 'Configure core, technical, and non-technical groups.',
+            href: '/admin/team/categories',
+            icon: Settings,
+            tone: 'border-white/[0.1] bg-white/[0.04] text-white/75',
+          }
+        );
+      }
+      if (canSeeContent) {
+        peopleOptions.push({
+          title: 'Announcements',
+          description: 'Broadcast updates and notifications to members.',
+          href: '/admin/notifications',
+          icon: Megaphone,
+          tone: 'border-amber-500/25 bg-amber-500/10 text-amber-300',
+        });
+      }
+      if (isFullAdmin) {
+        peopleOptions.push({
+          title: 'Community',
+          description: 'Oversee discussions, posts, and member engagement.',
+          href: '/admin/community',
+          icon: MessageSquare,
+          tone: 'border-cyan-500/25 bg-cyan-500/10 text-cyan-300',
+        });
+      }
+
+      list.push({
+        id: 'people',
+        title: 'People & Community',
+        description: 'Roles, team roster, announcements, and community spaces.',
+        options: peopleOptions,
+      });
+    }
+
+    if (isFullAdmin) {
+      list.push({
+        id: 'finance',
+        title: 'Finance & Payments',
+        description: 'Track donations, payment receipts, approvals, and ATS records.',
+        options: [
+          {
+            title: 'Payments Overview',
+            description: 'Summary reports and payment configuration.',
+            href: '/admin/payments',
+            icon: Wallet,
+            tone: 'border-emerald-500/25 bg-emerald-500/10 text-emerald-400',
+            badge: `₹${totalDonationsAmount.toLocaleString('en-IN')}`,
+          },
+          {
+            title: 'Donation Ledger',
+            description: 'Inspect all cleared and pending donation transactions.',
+            href: '/admin/payments/ledger',
+            icon: ReceiptText,
+            tone: 'border-[#4285F4]/25 bg-[#4285F4]/10 text-[#669DF6]',
+            badge: pendingDonationsCount > 0 ? `${pendingDonationsCount} pending` : undefined,
+          },
+          {
+            title: 'Payment Approvals',
+            description: 'Review and approve manual payment submissions.',
+            href: '/admin/payments/approvals',
+            icon: Coins,
+            tone: 'border-amber-500/25 bg-amber-500/10 text-amber-300',
+          },
+          {
+            title: 'ATS Payments',
+            description: 'Monitor ATS payment logs and statuses.',
+            href: '/admin/operations/ats-payments',
+            icon: CreditCard,
+            tone: 'border-violet-500/25 bg-violet-500/10 text-violet-300',
+          },
+        ],
+      });
+
+      list.push({
+        id: 'operations',
+        title: 'Operations Center',
+        description: 'Live audit logs, errors, bug feedback, moderation, and PR reviews.',
+        options: [
+          {
+            title: 'System Activity',
+            description: 'Real-time audit feed across admin actions.',
+            href: '/admin/operations/activity',
+            icon: ScrollText,
+            tone: 'border-[#4285F4]/25 bg-[#4285F4]/10 text-[#669DF6]',
+          },
+          {
+            title: 'Error Reports',
+            description: 'Diagnose client and server runtime exceptions.',
+            href: '/admin/operations/errors',
+            icon: AlertTriangle,
+            tone: 'border-rose-500/25 bg-rose-500/10 text-rose-300',
+          },
+          {
+            title: 'Bug Feedback',
+            description: 'Review bug reports submitted by users.',
+            href: '/admin/operations/bugs',
+            icon: Bug,
+            tone: 'border-amber-500/25 bg-amber-500/10 text-amber-300',
+          },
+          {
+            title: 'Community Flags',
+            description: 'Resolve flagged posts and moderation alerts.',
+            href: '/admin/operations/moderation',
+            icon: Flag,
+            tone: 'border-orange-500/25 bg-orange-500/10 text-orange-300',
+          },
+          {
+            title: 'Latest Users',
+            description: 'Track newest signups and account activity.',
+            href: '/admin/operations/users',
+            icon: UserPlus,
+            tone: 'border-cyan-500/25 bg-cyan-500/10 text-cyan-300',
+          },
+          {
+            title: 'Contributor Requests',
+            description: 'Approve new project contributor requests.',
+            href: '/admin/operations/contributors',
+            icon: Users,
+            tone: 'border-emerald-500/25 bg-emerald-500/10 text-emerald-400',
+          },
+          {
+            title: 'PR Merge Requests',
+            description: 'Track pending pull request merge reviews.',
+            href: '/admin/operations/pull-requests',
+            icon: GitPullRequest,
+            tone: 'border-violet-500/25 bg-violet-500/10 text-violet-300',
+          },
+          {
+            title: 'Operations Home',
+            description: 'Open the full operations center overview.',
+            href: '/admin/operations',
+            icon: Activity,
+            tone: 'border-white/[0.1] bg-white/[0.04] text-white/75',
+          },
+        ],
+      });
+
+      list.push({
+        id: 'tools',
+        title: 'Platform Tools & Config',
+        description: 'CMS controls, bulk utilities, internal registration, and quizzes.',
+        options: [
+          {
+            title: 'Home Page Config',
+            description: 'Manage hero slides, ambassadors, gallery, and chapters.',
+            href: '/admin/home',
+            icon: LayoutTemplate,
+            tone: 'border-[#4285F4]/25 bg-[#4285F4]/10 text-[#669DF6]',
+          },
+          {
+            title: 'Quiz Manager',
+            description: 'Create and manage interactive quizzes and prompts.',
+            href: '/admin/quizzes',
+            icon: BrainCircuit,
+            tone: 'border-violet-500/25 bg-violet-500/10 text-violet-300',
+          },
+          {
+            title: 'Bulk Update',
+            description: 'Batch-update records and statuses quickly.',
+            href: '/admin/bulk-update',
+            icon: Upload,
+            tone: 'border-amber-500/25 bg-amber-500/10 text-amber-300',
+          },
+          {
+            title: 'Internal Registration',
+            description: 'Register team or internal participants directly.',
+            href: '/admin/internal-registration',
+            icon: FilePlus2,
+            tone: 'border-emerald-500/25 bg-emerald-500/10 text-emerald-400',
+          },
+          ...(userRole === ROLES.SUPER_ADMIN
+            ? [
+                {
+                  title: 'Hiring Analytics',
+                  description: 'Open dedicated charts, funnels, and AI insights.',
+                  href: '/admin/analytics',
+                  icon: BarChart3,
+                  tone: 'border-cyan-500/25 bg-cyan-500/10 text-cyan-300',
+                },
+              ]
+            : []),
+        ],
+      });
+    }
+
+    return list;
+  }, [
+    canSeeEvents,
+    canSeeApplications,
+    canSeeContent,
+    isFullAdmin,
+    userRole,
+    pendingApps,
+    hiredApps,
+    isHiringOpen,
+    totalTeamSize,
+    totalDonationsAmount,
+    pendingDonationsCount,
+  ]);
+
+  const filteredGroups = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return groups;
+    return groups
+      .map((group) => ({
+        ...group,
+        options: group.options.filter(
+          (opt) =>
+            opt.title.toLowerCase().includes(q) ||
+            opt.description.toLowerCase().includes(q) ||
+            group.title.toLowerCase().includes(q)
+        ),
+      }))
+      .filter((group) => group.options.length > 0);
+  }, [groups, search]);
+
+  const totalOptionsCount = groups.reduce((acc, g) => acc + g.options.length, 0);
 
   return (
-    <motion.div 
-      variants={containerVariants}
-      initial="hidden"
-      animate="show"
-      className="space-y-8 text-white"
-    >
-      {/* ── Page Header (Apple Minimalist look) ── */}
-      <motion.div variants={itemVariants} className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <div className="space-y-6 text-white">
+      {/* ── Header + Live Filter ── */}
+      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-black tracking-tighter text-white uppercase italic">
-            Dashboard <span className="text-[#4285F4]">Overview</span>
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-[#4285F4]/25 bg-[#4285F4]/10 px-2.5 py-0.5 text-[11px] font-medium text-[#669DF6] mb-2">
+            <Sparkles className="h-3 w-3" />
+            All Admin Options · Chapter {adminChapter}
+          </div>
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
+            Dashboard
           </h1>
-          <p className="text-zinc-500 text-[10px] font-bold uppercase tracking-widest mt-1">
-            {title}
+          <p className="text-xs sm:text-sm text-white/45 mt-1">
+            {panelDomain
+              ? `Quick access to every tool enabled for your ${panelDomain} panel role.`
+              : `Every section and control available in one place (${totalOptionsCount} tools).`}
           </p>
         </div>
-        <div>
-          <span className={cn(
-            "inline-flex items-center px-4 py-1.5 rounded-full text-xs font-black uppercase tracking-wider border",
-            roadmap.color,
-            roadmap.borderColor
-          )}>
-            Chapter {adminChapter} Active
+
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="relative w-full sm:w-72">
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-white/35" />
+            <Input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Filter options (events, quiz, errors...)"
+              className="h-10 rounded-xl border-white/[0.1] bg-[#0B0B0D] pl-10 pr-9 text-xs text-white placeholder:text-white/30"
+            />
+            {search && (
+              <button
+                type="button"
+                onClick={() => setSearch('')}
+                aria-label="Clear filter"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-white/40 hover:text-white"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </div>
+
+          <span
+            className={cn(
+              'inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium border shrink-0',
+              isHiringOpen
+                ? 'border-emerald-500/25 bg-emerald-500/10 text-emerald-300'
+                : 'border-rose-500/25 bg-rose-500/10 text-rose-300'
+            )}
+          >
+            <span
+              className={cn(
+                'h-1.5 w-1.5 rounded-full',
+                isHiringOpen ? 'bg-emerald-400 animate-pulse' : 'bg-rose-400'
+              )}
+            />
+            Hiring {isHiringOpen ? 'Open' : 'Closed'}
           </span>
         </div>
-      </motion.div>
+      </div>
 
-      {/* ── Overview Statistics Cards (Glow / Hover zoom Apple look) ── */}
-      <motion.div variants={itemVariants} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-        
-        {/* Total Apps Card */}
-        <motion.div 
-          whileHover={{ y: -4, scale: 1.01 }}
-          transition={{ type: "spring", stiffness: 400, damping: 20 }}
-          className="bg-white/[0.01] border border-white/5 rounded-3xl p-6 shadow-2xl relative overflow-hidden group backdrop-blur-md"
-        >
-          <div className="absolute top-0 right-0 p-4 opacity-5 group-hover:opacity-10 transition-opacity">
-            <FileText className="h-16 w-16 text-[#4285F4]" />
-          </div>
-          <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">Total Applications</p>
-          <h3 className="text-4xl font-black text-white mt-2 tracking-tight">{totalApps}</h3>
-          <p className="text-xs text-zinc-500 mt-2 font-medium">Active cycle submissions</p>
-        </motion.div>
-
-        {/* Team size Card */}
-        {(userRole === 'super_admin' || userRole === 'admin') && (
-          <motion.div 
-            whileHover={{ y: -4, scale: 1.01 }}
-            transition={{ type: "spring", stiffness: 400, damping: 20 }}
-            className="bg-white/[0.01] border border-white/5 rounded-3xl p-6 shadow-2xl relative overflow-hidden group backdrop-blur-md"
-          >
-            <div className="absolute top-0 right-0 p-4 opacity-5 group-hover:opacity-10 transition-opacity">
-              <Users className="h-16 w-16 text-[#34A853]" />
-            </div>
-            <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">Active Team Size</p>
-            <h3 className="text-4xl font-black text-white mt-2 tracking-tight">{totalTeamSize}</h3>
-            <p className="text-xs text-zinc-500 mt-2 font-medium">Onboarded members</p>
-          </motion.div>
+      {/* ── Compact Live Status Bar ── */}
+      <div className="flex flex-wrap items-center gap-2.5 rounded-2xl border border-white/[0.08] bg-[#0B0B0D] px-4 py-3 text-xs">
+        <span className="text-white/45 font-medium mr-1">Live:</span>
+        <span className="rounded-full border border-white/[0.08] bg-[#050507] px-3 py-1 text-white/80 tabular-nums">
+          <strong className="text-white">{totalApps}</strong> applications
+        </span>
+        <span className="rounded-full border border-amber-500/20 bg-amber-500/10 px-3 py-1 text-amber-300 tabular-nums">
+          <strong>{pendingApps}</strong> pending review
+        </span>
+        <span className="rounded-full border border-emerald-500/20 bg-emerald-500/10 px-3 py-1 text-emerald-300 tabular-nums">
+          <strong>{hiredApps}</strong> hired
+        </span>
+        {isFullAdmin && (
+          <>
+            <span className="rounded-full border border-white/[0.08] bg-[#050507] px-3 py-1 text-white/80 tabular-nums">
+              <strong className="text-white">{totalTeamSize}</strong> team members
+            </span>
+            <span className="rounded-full border border-emerald-500/20 bg-emerald-500/10 px-3 py-1 text-emerald-300 tabular-nums">
+              <strong>₹{totalDonationsAmount.toLocaleString('en-IN')}</strong> raised
+            </span>
+          </>
         )}
+      </div>
 
-        {/* Hired Apps Card */}
-        <motion.div 
-          whileHover={{ y: -4, scale: 1.01 }}
-          transition={{ type: "spring", stiffness: 400, damping: 20 }}
-          className="bg-white/[0.01] border border-white/5 rounded-3xl p-6 shadow-2xl relative overflow-hidden group backdrop-blur-md"
-        >
-          <div className="absolute top-0 right-0 p-4 opacity-5 group-hover:opacity-10 transition-opacity">
-            <UserCheck className="h-16 w-16 text-[#FBBC05]" />
-          </div>
-          <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">Hired Candidates</p>
-          <h3 className="text-4xl font-black text-white mt-2 tracking-tight">{hiredApps}</h3>
-          <p className="text-xs text-zinc-500 mt-2 font-medium">{pendingApps} awaiting review</p>
-        </motion.div>
-
-        {/* Hiring gate status Card */}
-        <motion.div 
-          whileHover={{ y: -4, scale: 1.01 }}
-          transition={{ type: "spring", stiffness: 400, damping: 20 }}
-          className="bg-white/[0.01] border border-white/5 rounded-3xl p-6 shadow-2xl relative overflow-hidden group backdrop-blur-md"
-        >
-          <div className="absolute top-0 right-0 p-4 opacity-5 group-hover:opacity-10 transition-opacity">
-            <Activity className="h-16 w-16 text-[#EA4335]" />
-          </div>
-          <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">Hiring Gate Status</p>
-          <h3 className={cn(
-            "text-2xl font-black mt-3 tracking-tight",
-            isHiringOpen ? 'text-[#34A853] drop-shadow-[0_0_8px_rgba(52,168,83,0.3)]' : 'text-red-500'
-          )}>
-            {isHiringOpen ? 'OPEN & RUNNING' : 'CLOSED'}
-          </h3>
-          <p className="text-xs text-zinc-500 mt-2.5 font-medium">Controlled in settings</p>
-        </motion.div>
-
-      </motion.div>
-
-      {/* ── Visual Analytics & Averages Section (Framer Motion container) ── */}
-      <motion.div variants={itemVariants} className="space-y-4">
-        <div>
-          <h2 className="text-lg font-black text-white uppercase tracking-tight">
-            Critical Metrics & <span className="text-[#4285F4]">Averages</span>
-          </h2>
-          <p className="text-xs text-zinc-500 font-medium">
-            Academic standing, reviewer evaluations, talent tiers, and automated screening breakdowns
-          </p>
-        </div>
-        <DashboardCharts applications={applications} />
-      </motion.div>
-
-      {/* ── Main Dashboard Layout (Grid splits) ── */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
-        
-        {/* Left Side: Chapter Roadmap & Recent Applications */}
-        <div className="lg:col-span-2 space-y-8">
-          
-          {/* Chapter Roadmap Card */}
-          {(userRole === 'super_admin' || userRole === 'admin') && (
-            <motion.div 
-              variants={itemVariants} 
-              className="bg-white/[0.01] border border-white/5 rounded-3xl p-6 md:p-8 shadow-2xl backdrop-blur-md"
-            >
-              <div className="mb-6">
-                <h2 className="text-lg font-black text-white uppercase tracking-tight">
-                  {roadmap.title}
-                </h2>
-                <p className="text-xs text-zinc-500 mt-1 font-medium leading-relaxed">
-                  {roadmap.desc}
-                </p>
-              </div>
-
-              {/* Vertical Timeline */}
-              <div className="relative border-l border-white/5 ml-3 pl-6 space-y-6 py-2">
-                {roadmap.milestones.map((milestone, idx) => (
-                  <div key={idx} className="relative group">
-                    {/* Timeline bullet icon */}
-                    <span className="absolute -left-[35px] top-1.5 flex h-5.5 w-5.5 items-center justify-center rounded-full bg-black border border-white/5 z-10 transition-all group-hover:scale-110">
-                      {milestone.status === 'completed' && <CheckCircle2 className="h-3.5 w-3.5 text-[#34A853] fill-[#34A853]/15" />}
-                      {milestone.status === 'active' && <PlayCircle className="h-3.5 w-3.5 text-[#4285F4] animate-pulse" />}
-                      {milestone.status === 'planned' && <Clock className="h-3 w-3 text-zinc-500" />}
-                    </span>
-
-                    <div className="flex items-center justify-between gap-4">
-                      <h4 className="text-sm font-bold text-zinc-200">
-                        {milestone.name}
-                      </h4>
-                      <span className="text-[10px] font-black uppercase tracking-wider text-zinc-500">
-                        {milestone.date}
-                      </span>
-                    </div>
-                    <p className="text-xs text-zinc-500 mt-1 leading-relaxed max-w-xl font-medium">
-                      {milestone.desc}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            </motion.div>
-          )}
-
-          {/* Recent Applications Feed */}
-          <motion.div 
-            variants={itemVariants}
-            className="bg-white/[0.01] border border-white/5 rounded-3xl p-6 md:p-8 shadow-2xl backdrop-blur-md"
+      {/* ── All Options Grid by Category ── */}
+      {filteredGroups.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-white/[0.08] bg-[#0B0B0D] py-16 text-center">
+          <p className="text-sm font-medium text-white/75">No options match “{search}”</p>
+          <button
+            type="button"
+            onClick={() => setSearch('')}
+            className="mt-2 text-xs font-medium text-[#669DF6] hover:underline"
           >
-            <div className="flex items-center justify-between mb-6">
-              <div>
-                <h2 className="text-lg font-black text-white uppercase tracking-tight">Recent Applications</h2>
-                <p className="text-xs text-zinc-500 font-medium">Latest submissions waiting for evaluation</p>
-              </div>
-              <Link href="/admin/applications" className="text-xs font-black text-[#4285F4] hover:underline flex items-center gap-0.5">
-                View All <ChevronRight className="size-3.5" />
-              </Link>
-            </div>
-
-            {recentApplications.length > 0 ? (
-              <div className="divide-y divide-white/5">
-                {recentApplications.map((app: any) => (
-                  <div key={app.firestoreId} className="flex items-center justify-between py-4 first:pt-0 last:pb-0">
-                    <div className="space-y-1">
-                      <p className="text-sm font-black text-zinc-200 uppercase tracking-tight">{app.name}</p>
-                      <div className="flex flex-wrap gap-2 items-center">
-                        <span className="text-[10px] font-black uppercase tracking-wider text-zinc-500">{app.rollNo}</span>
-                        <span className="text-[9px] bg-white/5 border border-white/5 px-2.5 py-0.5 rounded-full text-zinc-400 font-bold uppercase tracking-wider">
-                          {domainLabels[app.technicalDomain] || app.technicalDomain}
-                          {app.nonTechnicalDomain && ` / ${domainLabels[app.nonTechnicalDomain] || app.nonTechnicalDomain}`}
-                        </span>
-                      </div>
-                    </div>
-                    <span className="text-[10px] font-bold text-zinc-500 shrink-0">
-                      {formatRelativeTime(app.submittedAt)}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <p className="text-center text-zinc-500 text-xs py-8 font-semibold uppercase tracking-wider">
-                No applications found.
-              </p>
-            )}
-          </motion.div>
-
+            Clear search filter
+          </button>
         </div>
-
-        {/* Right Side: Quick Actions & Status */}
-        <div className="space-y-8">
-          
-          {/* Quick Actions Panel */}
-          <motion.div 
-            variants={itemVariants}
-            className="bg-white/[0.01] border border-white/5 rounded-3xl p-6 shadow-2xl backdrop-blur-md"
-          >
-            <h3 className="text-xs font-bold text-zinc-500 uppercase tracking-widest mb-4">Quick Actions</h3>
-            <div className="space-y-3">
-              {userRole === 'view_only' ? (
-                <>
-                  <Link href="/admin/applications" className="flex items-center justify-between p-3.5 rounded-2xl border border-[#4285F4]/20 bg-[#4285F4]/5 hover:bg-[#4285F4]/10 hover:border-[#4285F4]/35 transition-all group">
-                    <div className="flex items-center gap-3">
-                      <FileText className="h-4 w-4 text-[#4285F4]" />
-                      <span className="text-xs font-black uppercase tracking-wider text-zinc-300">View Applications</span>
-                    </div>
-                    <ChevronRight className="h-4 w-4 text-[#4285F4] group-hover:translate-x-0.5 transition-transform shrink-0" />
-                  </Link>
-
-                  <Link href="/admin/attendance" className="flex items-center justify-between p-3.5 rounded-2xl border border-[#34A853]/20 bg-[#34A853]/5 hover:bg-[#34A853]/10 hover:border-[#34A853]/35 transition-all group">
-                    <div className="flex items-center gap-3">
-                      <UserCheck className="h-4 w-4 text-[#34A853]" />
-                      <span className="text-xs font-black uppercase tracking-wider text-zinc-300">Interview Attendance</span>
-                    </div>
-                    <ChevronRight className="h-4 w-4 text-[#34A853] group-hover:translate-x-0.5 transition-transform shrink-0" />
-                  </Link>
-                </>
-              ) : (
-                <>
-                  {(userRole === 'super_admin' || userRole === 'admin') && (
-                    <>
-                      <Link href="/admin/payments/ledger" className="flex items-center justify-between p-3.5 rounded-2xl border border-[#34A853]/20 bg-[#34A853]/5 hover:bg-[#34A853]/10 hover:border-[#34A853]/35 transition-all group">
-                        <div className="flex items-center gap-3">
-                          <Coins className="h-4 w-4 text-[#34A853]" />
-                          <span className="text-xs font-black uppercase tracking-wider text-zinc-300">Payments Ledger</span>
-                        </div>
-                        <ChevronRight className="h-4 w-4 text-[#34A853] group-hover:translate-x-0.5 transition-transform shrink-0" />
-                      </Link>
-
-                      <Link href="/admin/team/new" className="flex items-center justify-between p-3.5 rounded-2xl border border-white/5 bg-white/5 hover:bg-white/10 transition-all group">
-                        <div className="flex items-center gap-3">
-                          <Users className="h-4 w-4 text-[#4285F4]" />
-                          <span className="text-xs font-black uppercase tracking-wider text-zinc-300">Invite Member</span>
-                        </div>
-                        <ChevronRight className="h-4 w-4 text-zinc-500 group-hover:translate-x-0.5 transition-transform" />
-                      </Link>
-                    </>
-                  )}
-
-                  <Link href="/admin/events/new" className="flex items-center justify-between p-3.5 rounded-2xl border border-white/5 bg-white/5 hover:bg-white/10 transition-all group">
-                    <div className="flex items-center gap-3">
-                      <Calendar className="h-4 w-4 text-[#34A853]" />
-                      <span className="text-xs font-black uppercase tracking-wider text-zinc-300">Create Event</span>
-                    </div>
-                    <ChevronRight className="h-4 w-4 text-zinc-500 group-hover:translate-x-0.5 transition-transform" />
-                  </Link>
-
-                  <Link href="/admin/notifications" className="flex items-center justify-between p-3.5 rounded-2xl border border-white/5 bg-white/5 hover:bg-white/10 transition-all group">
-                    <div className="flex items-center gap-3">
-                      <Megaphone className="h-4 w-4 text-[#FBBC05]" />
-                      <span className="text-xs font-black uppercase tracking-wider text-zinc-300">Announcement</span>
-                    </div>
-                    <ChevronRight className="h-4 w-4 text-zinc-500 group-hover:translate-x-0.5 transition-transform" />
-                  </Link>
-
-                  <Link href="/admin/hiring-settings" className="flex items-center justify-between p-3.5 rounded-2xl border border-white/5 bg-white/5 hover:bg-white/10 transition-all group">
-                    <div className="flex items-center gap-3">
-                      <Settings className="h-4 w-4 text-[#EA4335]" />
-                      <span className="text-xs font-black uppercase tracking-wider text-zinc-300">Hiring Settings</span>
-                    </div>
-                    <ChevronRight className="h-4 w-4 text-zinc-500 group-hover:translate-x-0.5 transition-transform" />
-                  </Link>
-                </>
-              )}
-            </div>
-          </motion.div>
-
-          {/* Funding Card */}
-          {(userRole === 'super_admin' || userRole === 'admin') && (
-            <motion.div 
-              variants={itemVariants}
-              className="bg-white/[0.01] border border-white/5 rounded-3xl p-6 shadow-2xl backdrop-blur-md"
+      ) : (
+        <div className="space-y-6">
+          {filteredGroups.map((group) => (
+            <section
+              key={group.id}
+              className="rounded-2xl border border-white/[0.08] bg-[#0B0B0D] overflow-hidden"
             >
-              <div className="flex items-center justify-between mb-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 border-b border-white/[0.06] px-5 py-3.5 sm:px-6">
                 <div>
-                  <h3 className="text-xs font-bold text-zinc-500 uppercase tracking-widest">Community Funding</h3>
+                  <h2 className="text-sm font-semibold text-white">{group.title}</h2>
+                  <p className="text-xs text-white/45 mt-0.5">{group.description}</p>
                 </div>
-                <span className="text-[9px] font-black text-[#34A853] bg-[#34A853]/10 px-2 py-0.5 rounded border border-[#34A853]/20 uppercase">
-                  Active
+                <span className="text-[11px] text-white/35 font-medium tabular-nums shrink-0">
+                  {group.options.length} {group.options.length === 1 ? 'option' : 'options'}
                 </span>
               </div>
 
-              <div className="border-t border-white/5 pt-4 pb-4 space-y-3">
-                <div>
-                  <p className="text-[9px] text-zinc-500 font-bold uppercase">Total Funds Raised</p>
-                  <p className="text-3xl font-black text-[#34A853] tracking-tight mt-1">₹{totalDonationsAmount.toLocaleString('en-IN')}</p>
-                </div>
-                <div className="grid grid-cols-2 gap-4 border-t border-white/5 pt-3">
-                  <div>
-                    <p className="text-[9px] text-zinc-500 font-bold uppercase">PG Cleared</p>
-                    <p className="text-sm font-black text-zinc-300 mt-0.5">{paidDonationsCount} entries</p>
-                  </div>
-                  <div>
-                    <p className="text-[9px] text-zinc-500 font-bold uppercase">Awaiting</p>
-                    <p className="text-sm font-black text-yellow-500 mt-0.5">{pendingDonationsCount} pending</p>
-                  </div>
-                </div>
-              </div>
-
-              {/* Recent Cleared sponsors list */}
-              {recentDonations.length > 0 && (
-                <div className="border-t border-white/5 pt-4 space-y-3">
-                  <p className="text-[9px] text-zinc-500 font-bold uppercase tracking-wider mb-2">Recent Sponsors</p>
-                  <div className="space-y-2.5">
-                    {recentDonations.map((don: any) => (
-                      <div key={don.id} className="flex justify-between items-center p-2.5 rounded-xl bg-white/5 border border-white/5 text-xs">
-                        <div className="min-w-0">
-                          <p className="font-bold text-zinc-300 truncate max-w-[120px]">{don.customerName}</p>
-                          <p className="text-[9px] text-zinc-500 font-mono leading-none mt-0.5">{new Date(don.createdAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })}</p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 p-4 sm:p-5">
+                {group.options.map((opt) => {
+                  const Icon = opt.icon;
+                  return (
+                    <Link
+                      key={opt.href + opt.title}
+                      href={opt.href}
+                      target={opt.external ? '_blank' : undefined}
+                      rel={opt.external ? 'noopener noreferrer' : undefined}
+                      className="group flex flex-col justify-between gap-3 rounded-xl border border-white/[0.07] bg-[#050507] p-4 transition-all hover:border-white/[0.2] hover:bg-white/[0.03]"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div
+                          className={cn(
+                            'flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border transition-transform group-hover:scale-105',
+                            opt.tone
+                          )}
+                        >
+                          <Icon className="h-4 w-4" />
                         </div>
-                        <span className="font-black text-[#34A853] text-right shrink-0">
-                          ₹{don.amount}
-                        </span>
+                        <div className="flex items-center gap-1.5">
+                          {opt.badge && (
+                            <span className="rounded-full border border-white/[0.1] bg-white/[0.05] px-2 py-0.5 text-[10px] font-medium text-white/75 tabular-nums">
+                              {opt.badge}
+                            </span>
+                          )}
+                          <ArrowUpRight className="h-4 w-4 text-white/20 group-hover:text-white/75 transition-colors" />
+                        </div>
                       </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </motion.div>
-          )}
 
-          {/* System Status Indicators */}
-          <motion.div 
-            variants={itemVariants}
-            className="bg-white/[0.01] border border-white/5 rounded-3xl p-6 shadow-2xl backdrop-blur-md"
-          >
-            <h3 className="text-xs font-bold text-zinc-500 uppercase tracking-widest mb-4">System Status</h3>
-            <div className="flex items-center gap-3">
-              <span className="relative flex h-2.5 w-2.5">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#34A853] opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#34A853]"></span>
-              </span>
-              <span className="text-xs font-black uppercase tracking-wider text-zinc-300">All Operations Online</span>
-            </div>
-            
-            <div className="border-t border-white/5 mt-6 pt-4 space-y-2.5">
-              <div>
-                <p className="text-[9px] text-zinc-500 font-bold uppercase">Database Engine</p>
-                <p className="text-xs font-bold text-zinc-300 mt-0.5">Online (99.98% uptime)</p>
+                      <div className="space-y-1">
+                        <h3 className="text-sm font-semibold text-white group-hover:text-[#8AB4F8] transition-colors">
+                          {opt.title}
+                        </h3>
+                        <p className="text-[11px] text-white/45 leading-relaxed line-clamp-2">
+                          {opt.description}
+                        </p>
+                      </div>
+                    </Link>
+                  );
+                })}
               </div>
-              <div>
-                <p className="text-[9px] text-zinc-500 font-bold uppercase">Hiring Gate</p>
-                <p className="text-xs font-bold text-zinc-300 mt-0.5">
-                  {isHiringOpen ? 'Processing Active Submissions' : 'Closed'}
-                </p>
-              </div>
-            </div>
-          </motion.div>
-
+            </section>
+          ))}
         </div>
-
-      </div>
-    </motion.div>
+      )}
+    </div>
   );
 }

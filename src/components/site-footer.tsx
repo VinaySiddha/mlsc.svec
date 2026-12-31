@@ -164,7 +164,7 @@ export function SiteFooter() {
                 {/* Bottom bar */}
                 <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-8">
                     <p className="text-xs text-white/25">
-                        © {new Date().getFullYear()} MLSC SVEC. All rights reserved.
+                        © 2027 MLSC SVEC. All rights reserved.
                     </p>
                     <p className="text-xs text-white/25">
                         Made with ❤️ by the MLSC Core Team

@@ -18,10 +18,10 @@ export default async function HiringSettingsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-black tracking-tighter text-slate-900 dark:text-white uppercase italic">
+        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
           Hiring <span className="text-[#4285F4]">Settings</span>
         </h1>
-        <p className="text-slate-400 dark:text-zinc-500 text-[10px] font-bold uppercase tracking-widest mt-1">
+        <p className="text-white/45 text-xs mt-1">
           Manage chapter configs, toggle hiring & finalize cycles
         </p>
       </div>
@@ -31,12 +31,12 @@ export default async function HiringSettingsPage() {
           <ChapterSettingsManager />
         </div>
         <div>
-          <Card className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-2xl shadow-sm">
-            <CardHeader className="p-6 border-b border-slate-100 dark:border-zinc-800">
-              <CardTitle className="text-sm font-bold text-slate-950 dark:text-white uppercase tracking-widest">
+          <Card className="bg-[#0B0B0D] border border-white/[0.08] rounded-2xl shadow-sm">
+            <CardHeader className="p-6 border-b border-white/[0.06]">
+              <CardTitle className="text-sm font-bold text-white uppercase tracking-widest">
                 Finalize Current Cycle
               </CardTitle>
-              <CardDescription className="text-xs text-slate-400 dark:text-zinc-500">
+              <CardDescription className="text-xs text-white/45">
                 Archive all active applications and invite recommended candidates to join the team database.
               </CardDescription>
             </CardHeader>

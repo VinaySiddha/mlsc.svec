@@ -326,7 +326,7 @@ export default function CommunityPage() {
           <div className="hidden lg:block text-[10px] text-white/30 text-center px-4 leading-relaxed">
             <p className="hover:underline cursor-pointer">About • Accessibility • Help Center</p>
             <p className="hover:underline cursor-pointer mt-1">Privacy & Terms • Advertising</p>
-            <p className="mt-3">MLSC SVEC Corporation © 2026</p>
+            <p className="mt-3">MLSC SVEC Corporation © 2027</p>
           </div>
         </aside>
 

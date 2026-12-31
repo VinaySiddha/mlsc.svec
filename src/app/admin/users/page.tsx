@@ -28,13 +28,15 @@ export default async function AdminUsersPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-black tracking-tighter text-slate-900 dark:text-white uppercase italic">
-            User <span className="text-[#4285F4]">Management</span>
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
+            User Management
           </h1>
-          <p className="text-slate-400 dark:text-zinc-500 text-[10px] font-bold uppercase tracking-widest mt-1">Manage user roles and access control</p>
+          <p className="text-xs text-white/45 mt-1">
+            Manage registered users, profiles, roles, and access control.
+          </p>
         </div>
-        <div className="flex items-center gap-4">
-          <Badge variant="outline" className="gap-1.5 px-3 py-1 bg-white dark:bg-zinc-900 border-slate-200 dark:border-zinc-800 rounded-full font-bold text-xs">
+        <div className="flex items-center gap-3">
+          <Badge variant="outline" className="gap-1.5 px-3 py-1 bg-[#0B0B0D] border-white/[0.08] rounded-full font-semibold text-xs text-white/80">
             <UsersIcon className="h-3.5 w-3.5 text-[#4285F4]" />
             <span>{users.length} users</span>
           </Badge>
@@ -42,27 +44,25 @@ export default async function AdminUsersPage() {
       </div>
 
       {error && (
-        <Card className="border-destructive bg-destructive/10">
-          <CardContent className="pt-6">
-            <p className="text-destructive font-semibold text-sm">{error}</p>
-          </CardContent>
-        </Card>
+        <div className="rounded-2xl border border-rose-500/30 bg-rose-500/10 p-4 text-sm text-rose-300">
+          {error}
+        </div>
       )}
 
-      <Card className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-2xl shadow-sm">
-        <CardHeader className="p-6 border-b border-slate-100 dark:border-zinc-800">
-          <CardTitle className="flex items-center gap-2 text-sm font-bold text-slate-950 dark:text-white uppercase tracking-widest">
-            <Shield className="h-4.5 w-4.5 text-[#4285F4]" />
+      <div className="rounded-2xl border border-white/[0.08] bg-[#0B0B0D] overflow-hidden">
+        <div className="p-5 border-b border-white/[0.06]">
+          <h2 className="flex items-center gap-2 text-sm font-semibold text-white">
+            <Shield className="h-4 w-4 text-[#4285F4]" />
             Registered Users & RBAC
-          </CardTitle>
-          <CardDescription className="text-xs text-slate-400 dark:text-zinc-500">
-            Assign user roles and manage system permissions. Changes take effect immediately.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="p-6">
+          </h2>
+          <p className="text-xs text-white/45 mt-1">
+            Click any user to view their full profile and event history. Role changes take effect immediately.
+          </p>
+        </div>
+        <div className="p-5">
           <UsersTable users={users} />
-        </CardContent>
-      </Card>
+        </div>
+      </div>
     </div>
   );
 }

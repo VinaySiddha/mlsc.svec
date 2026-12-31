@@ -26,22 +26,22 @@ export default async function ApplicationsPage({
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-black tracking-tighter text-slate-900 dark:text-white uppercase italic">
-            Manage <span className="text-[#4285F4]">Applications</span>
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
+            Manage Applications
           </h1>
-          <p className="text-slate-400 dark:text-zinc-500 text-[10px] font-bold uppercase tracking-widest mt-1">Review applications and toggle hiring statuses</p>
+          <p className="text-xs text-white/45 mt-1">Review applications and toggle hiring statuses.</p>
         </div>
         {(userRole === 'admin' || userRole === 'super_admin') && (
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
             <a 
               href="/admin/internal-registration" 
-              className="flex items-center gap-2 px-4 py-2 bg-[#4285F4]/10 border border-[#4285F4]/20 text-[#4285F4] rounded-xl font-bold text-xs uppercase tracking-wider hover:bg-[#4285F4]/20 transition-colors"
+              className="flex items-center gap-1.5 px-3.5 h-9 bg-[#4285F4]/15 border border-[#4285F4]/30 text-[#7AB0FF] rounded-xl font-semibold text-xs hover:bg-[#4285F4]/25 hover:text-white transition-colors"
             >
               + Register Applicant
             </a>
             <a 
               href="/admin/applications/recommended" 
-              className="flex items-center gap-2 px-4 py-2 bg-yellow-500/10 border border-yellow-500/20 text-yellow-600 dark:text-yellow-500 rounded-xl font-bold text-xs uppercase tracking-wider hover:bg-yellow-500/20 transition-colors"
+              className="flex items-center gap-1.5 px-3.5 h-9 bg-amber-500/10 border border-amber-500/25 text-amber-300 rounded-xl font-semibold text-xs hover:bg-amber-500/20 transition-colors"
             >
               ★ Recommended Finalists
             </a>
@@ -49,7 +49,7 @@ export default async function ApplicationsPage({
         )}
       </div>
 
-      <div className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-2xl p-0 overflow-hidden shadow-sm">
+      <div className="bg-[#0B0B0D] border border-white/[0.08] rounded-2xl p-0 overflow-hidden">
         <Suspense key={JSON.stringify(resolvedSearchParams)} fallback={<ApplicationsDashboardSkeleton panelDomain={panelDomain} />}>
           <ApplicationsDashboard panelDomain={panelDomain} userRole={userRole} searchParams={resolvedSearchParams} />
         </Suspense>
@@ -170,7 +170,7 @@ async function ApplicationsDashboard({
         }}
       />
       <Suspense fallback={<ApplicationsTableSkeleton />}>
-        <div className="overflow-hidden border border-slate-100 dark:border-zinc-800/80 rounded-xl">
+        <div className="overflow-hidden border border-white/[0.06] rounded-xl">
           <ApplicationsTable applications={applications} domainLabels={domainLabels} userRole={userRole} />
         </div>
       </Suspense>

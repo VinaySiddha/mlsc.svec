@@ -12,6 +12,7 @@ import { deleteTeamMember, resendInvitation, sendProfileEditLink, bulkResendInvi
 import { useRouter } from "next/navigation";
 import { Image } from "@/components/image";
 import { Badge } from "./ui/badge";
+import { BentoPagination, usePagination } from "./ui/bento-pagination";
 import { ConfirmDeleteDialog } from "@/components/admin/confirm-delete-dialog";
 
 interface TeamMembersTableProps {
@@ -160,8 +161,13 @@ export function TeamMembersTable({ members, hasPending, hasActive }: TeamMembers
         return members.filter(m => m.categoryName === catName).length;
     };
 
+    const currentTabMembers = getTabMembers(activeTab);
+    const membersPagination = usePagination(currentTabMembers, 10, `${activeTab}|${searchQuery}`);
+
     const renderTable = (membersList: any[]) => {
+        const displayList = membersList === currentTabMembers ? membersPagination.paginatedItems : membersList;
         return (
+            <div className="space-y-3">
             <div className="border rounded-xl overflow-hidden bg-slate-50/50 dark:bg-zinc-950/20">
                 <Table>
                     <TableHeader className="bg-slate-100/50 dark:bg-zinc-900/50">
@@ -176,8 +182,8 @@ export function TeamMembersTable({ members, hasPending, hasActive }: TeamMembers
                         </TableRow>
                     </TableHeader>
                     <TableBody>
-                        {membersList.length > 0 ? (
-                            membersList.map((member: any) => (
+                        {displayList.length > 0 ? (
+                            displayList.map((member: any) => (
                                 <TableRow key={member.id} className="hover:bg-slate-50 dark:hover:bg-zinc-900/30 transition-colors">
                                     <TableCell className="font-medium py-3.5">
                                         <div className="flex items-center gap-3">
@@ -268,6 +274,19 @@ export function TeamMembersTable({ members, hasPending, hasActive }: TeamMembers
                     </TableBody>
                 </Table>
             </div>
+            {membersList === currentTabMembers && (
+                <BentoPagination
+                    page={membersPagination.page}
+                    totalPages={membersPagination.totalPages}
+                    totalItems={membersPagination.totalItems}
+                    pageSize={membersPagination.pageSize}
+                    onPageChange={membersPagination.setPage}
+                    onPageSizeChange={membersPagination.setPageSize}
+                    pageSizeOptions={[5, 10, 20, 50]}
+                    itemLabel="members"
+                />
+            )}
+            </div>
         );
     };
 
@@ -321,11 +340,11 @@ export function TeamMembersTable({ members, hasPending, hasActive }: TeamMembers
                 </TabsList>
 
                 <TabsContent value="all" className="focus-visible:outline-none">
-                    {renderTable(getTabMembers('all'))}
+                    {renderTable(activeTab === 'all' ? currentTabMembers : getTabMembers('all'))}
                 </TabsContent>
                 {categories.map(cat => (
                     <TabsContent key={cat} value={cat} className="focus-visible:outline-none">
-                        {renderTable(getTabMembers(cat))}
+                        {renderTable(activeTab === cat ? currentTabMembers : getTabMembers(cat))}
                     </TabsContent>
                 ))}
             </Tabs>

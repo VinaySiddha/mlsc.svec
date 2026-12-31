@@ -24,11 +24,11 @@ export default async function InternalRegistrationPage() {
             <span className="p-2 rounded-xl bg-[#4285F4]/10 text-[#4285F4] border border-[#4285F4]/20">
               <UserPlus className="size-4" />
             </span>
-            <h1 className="text-3xl font-black tracking-tighter text-slate-900 dark:text-white uppercase italic">
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
               Internal <span className="text-[#4285F4]">Registration</span>
             </h1>
           </div>
-          <p className="text-slate-400 dark:text-zinc-500 text-[10px] font-bold uppercase tracking-widest mt-1">
+          <p className="text-white/45 text-xs mt-1">
             Manually enroll candidates directly into the Chapter hiring and review pipeline
           </p>
         </div>
