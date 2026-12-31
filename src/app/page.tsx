@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { getNotifications } from "@/app/actions";
 import { getHomePageData } from "@/app/home-actions";
 
 import { DynamicHero } from "@/components/home/dynamic-hero";
@@ -25,13 +24,10 @@ export const metadata: Metadata = {
   },
 };
 
-export const dynamic = "force-dynamic";
+export const revalidate = 3600;
 
 export default async function Home() {
-  const [{ notifications }, homeData] = await Promise.all([
-    getNotifications(),
-    getHomePageData(),
-  ]);
+  const homeData = await getHomePageData();
 
   return (
     <div className="flex flex-col min-h-screen text-white bg-black">

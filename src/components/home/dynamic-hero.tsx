@@ -22,9 +22,9 @@ export function DynamicHero({ images = [] }: { images?: any[] }) {
 
                 {/* Badge */}
                 <motion.div
-                    initial={{ opacity: 0, y: -10 }}
+                    initial={{ opacity: 0, y: -6 }}
                     animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+                    transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
                     className="mb-10 flex justify-center"
                 >
                     <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.25em] text-white/50 backdrop-blur-sm">
@@ -33,11 +33,11 @@ export function DynamicHero({ images = [] }: { images?: any[] }) {
                     </span>
                 </motion.div>
 
-                {/* Main headline */}
+                {/* Main headline (starts visible for fast LCP) */}
                 <motion.div
-                    initial={{ opacity: 0, y: 40 }}
+                    initial={{ opacity: 1, y: 12 }}
                     animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 1, delay: 0.15, ease: [0.16, 1, 0.3, 1] }}
+                    transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
                 >
                     {/* Static line with PointerHighlight */}
                     <h1 className="hero-heading text-white flex flex-col items-center justify-center">
@@ -67,9 +67,9 @@ export function DynamicHero({ images = [] }: { images?: any[] }) {
 
                 {/* Subtitle */}
                 <motion.p
-                    initial={{ opacity: 0, y: 20 }}
+                    initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 1, delay: 0.4, ease: [0.16, 1, 0.3, 1] }}
+                    transition={{ duration: 0.3, delay: 0.05, ease: [0.16, 1, 0.3, 1] }}
                     className="max-w-2xl text-lg md:text-xl text-white/50 mx-auto mt-10 mb-14 font-medium leading-relaxed"
                 >
                     Join a community of innovators, builders, and creators at
@@ -78,9 +78,9 @@ export function DynamicHero({ images = [] }: { images?: any[] }) {
 
                 {/* CTAs */}
                 <motion.div
-                    initial={{ opacity: 0, y: 20 }}
+                    initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 1, delay: 0.55, ease: [0.16, 1, 0.3, 1] }}
+                    transition={{ duration: 0.3, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
                     className="flex flex-col sm:flex-row items-center justify-center gap-4"
                 >
                     <InteractiveButton href="/apply" className="min-w-[180px]">

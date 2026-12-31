@@ -35,8 +35,13 @@ export async function proxy(req: NextRequest) {
       return response;
     }
 
-    // Add user info to headers to be accessed in Server Components
+    // Strip any client-supplied auth headers before setting verified JWT claims
     const requestHeaders = new Headers(req.headers);
+    requestHeaders.delete("X-User-Role");
+    requestHeaders.delete("X-User-Username");
+    requestHeaders.delete("X-User-Email");
+    requestHeaders.delete("X-Panel-Domain");
+
     if (payload.role) requestHeaders.set("X-User-Role", payload.role as string);
     if (payload.username)
       requestHeaders.set("X-User-Username", payload.username as string);

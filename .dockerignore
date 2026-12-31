@@ -2,3 +2,10 @@ node_modules
 .next
 Dockerfile
 .dockerignore
+.env*
+!.env.example
+service-account.json
+key.json
+*.pem
+.git
+.agent

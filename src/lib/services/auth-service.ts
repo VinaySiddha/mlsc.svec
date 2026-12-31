@@ -1,4 +1,39 @@
+import crypto from 'crypto';
 import { SignJWT } from 'jose';
+
+function safeEqual(a: string, b: string): boolean {
+  const bufA = Buffer.from(a);
+  const bufB = Buffer.from(b);
+  if (bufA.length !== bufB.length) return false;
+  return crypto.timingSafeEqual(bufA, bufB);
+}
+
+interface EnvPanelCredential {
+  username: string;
+  password: string;
+  domain: string;
+}
+
+function loadEnvPanelCredentials(): EnvPanelCredential[] {
+  const raw = process.env.PANEL_CREDENTIALS_JSON;
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(
+      (item): item is EnvPanelCredential =>
+        item &&
+        typeof item.username === 'string' &&
+        typeof item.password === 'string' &&
+        typeof item.domain === 'string' &&
+        item.username.length > 0 &&
+        item.password.length >= 12
+    );
+  } catch {
+    console.warn('Invalid PANEL_CREDENTIALS_JSON format; ignoring env panel credentials.');
+    return [];
+  }
+}
 
 export class AuthService {
   static checkRequiredSecrets() {
@@ -17,33 +52,46 @@ export class AuthService {
     return { isMissing: false };
   }
 
+  /**
+   * Password-based fallback login is disabled unless explicitly configured via
+   * environment variables (no hardcoded credentials in source code).
+   * Primary admin login is Google OAuth via adminGoogleLoginAction.
+   */
   static authenticateUser(username: string, password: string) {
-    const SUPER_ADMIN_USERNAME = 'vinaysiddha';
-    const SUPER_ADMIN_PASSWORD = 'Vinay@15';
+    const envAdminUsername = process.env.SUPER_ADMIN_USERNAME;
+    const envAdminPassword = process.env.SUPER_ADMIN_PASSWORD;
+    const envAdminEmail = process.env.SUPER_ADMIN_EMAIL || '';
 
-    const panelCredentials = [
-      { username: 'gen_ai_panel', password: 'panel@genai', domain: 'gen_ai' },
-      { username: 'ds_ml_panel', password: 'panel@ds', domain: 'ds_ml' },
-      { username: 'azure_panel', password: 'panel@azure', domain: 'azure' },
-      { username: 'web_app_panel', password: 'panel@web', domain: 'web_app' },
-    ];
-
-    if (username === SUPER_ADMIN_USERNAME && password === SUPER_ADMIN_PASSWORD) {
-      return { role: 'admin', username, email: 'vinaysiddha.mlsc@gmail.com' };
+    if (
+      envAdminUsername &&
+      envAdminPassword &&
+      safeEqual(username, envAdminUsername) &&
+      safeEqual(password, envAdminPassword)
+    ) {
+      return { role: 'admin', username: envAdminUsername, email: envAdminEmail };
     }
 
+    const panelCredentials = loadEnvPanelCredentials();
     const panel = panelCredentials.find(
-      (p) => p.username === username && p.password === password
+      (p) => safeEqual(username, p.username) && safeEqual(password, p.password)
     );
     if (panel) {
-      return { role: 'panel', domain: panel.domain, username: panel.username, email: `${panel.username}@mlsc.svec` };
+      return {
+        role: 'panel',
+        domain: panel.domain,
+        username: panel.username,
+        email: `${panel.username}@mlsc.svec`,
+      };
     }
 
     return null;
   }
 
   static async generateToken(payload: { role: string; domain?: string; username: string; email?: string }) {
-    const JWT_SECRET = process.env.JWT_SECRET!;
+    const JWT_SECRET = process.env.JWT_SECRET;
+    if (!JWT_SECRET) {
+      throw new Error('JWT_SECRET is not configured.');
+    }
     const secret = new TextEncoder().encode(JWT_SECRET);
     const token = await new SignJWT(payload)
       .setProtectedHeader({ alg: 'HS256' })
@@ -68,27 +116,7 @@ export class AuthService {
 
   static async getSessionUser() {
     try {
-      const { cookies, headers } = await import('next/headers');
-      
-      try {
-        const headersList = await headers();
-        const headerUsername = headersList.get('X-User-Username');
-        const headerEmail = headersList.get('X-User-Email');
-        const headerRole = headersList.get('X-User-Role');
-        const headerDomain = headersList.get('X-Panel-Domain');
-
-        if (headerUsername || headerEmail || headerRole) {
-          return {
-            username: headerUsername || undefined,
-            email: headerEmail || undefined,
-            role: headerRole || undefined,
-            domain: headerDomain || undefined,
-          };
-        }
-      } catch {
-        // Fallback to cookie check if headers are not available in current scope
-      }
-
+      const { cookies } = await import('next/headers');
       const cookieStore = await cookies();
       const sessionToken = cookieStore.get('session')?.value;
       if (!sessionToken) return null;

@@ -22,22 +22,29 @@ env:
   - variable: NEXT_PUBLIC_FIREBASE_APP_ID
     value: "1:376409105264:web:fe8daa1d8724e7d13e25b5"
 
-# This section maps environment variables to secrets stored in Google Cloud Secret Manager.
-# IMPORTANT: Each 'secret' parameter below must match the EXACT NAME of a secret you have
-# created in Secret Manager. For this to work, you must create individual secrets
-# named 'JWT_SECRET', 'GOOGLE_API_KEY', etc.
-secretParameters:
-  # This line tells App Hosting: "Find a secret named 'JWT_SECRET' in Secret Manager
-  # and make its value available as the environment variable 'JWT_SECRET'."
-  - secret: JWT_SECRET
-    key: JWT_SECRET
-  - secret: GOOGLE_API_KEY
-    key: GOOGLE_API_KEY
-  - secret: GMAIL_USER
-    key: GMAIL_USER
-  - secret: GMAIL_APP_PASSWORD
-    key: GMAIL_APP_PASSWORD
-  - secret: GEMINI_API_KEY
-    key: GEMINI_API_KEY
-  - secret: GOOGLE_APPLICATION_CREDENTIALS
-    key: GOOGLE_APPLICATION_CREDENTIALS
+  # Secrets stored in Google Cloud Secret Manager.
+  # Create and grant access with:
+  #   firebase apphosting:secrets:set <NAME>
+  #   firebase apphosting:secrets:grantaccess <NAME>
+  # Note: GOOGLE_APPLICATION_CREDENTIALS is intentionally omitted on App Hosting
+  # because firebase-admin uses Application Default Credentials (ADC) automatically.
+  - variable: JWT_SECRET
+    secret: JWT_SECRET
+    availability:
+      - RUNTIME
+  - variable: GOOGLE_API_KEY
+    secret: GOOGLE_API_KEY
+    availability:
+      - RUNTIME
+  - variable: GMAIL_USER
+    secret: GMAIL_USER
+    availability:
+      - RUNTIME
+  - variable: GMAIL_APP_PASSWORD
+    secret: GMAIL_APP_PASSWORD
+    availability:
+      - RUNTIME
+  - variable: GEMINI_API_KEY
+    secret: GEMINI_API_KEY
+    availability:
+      - RUNTIME
