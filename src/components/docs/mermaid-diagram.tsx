@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState, useId } from "react";
 import mermaid from "mermaid";
+import DOMPurify from "dompurify";
 import { Check, Copy, Activity, ZoomIn, ZoomOut, RotateCcw } from "lucide-react";
 
 interface MermaidDiagramProps {
@@ -60,7 +61,7 @@ function initMermaid() {
       htmlLabels: true,
       curve: "basis",
     },
-    securityLevel: "loose",
+    securityLevel: "strict",
   });
   isMermaidInitialized = true;
 }
@@ -82,8 +83,11 @@ export function MermaidDiagram({ chart }: MermaidDiagramProps) {
     async function renderChart() {
       try {
         const { svg: renderedSvg } = await mermaid.render(id, cleanChart);
+        const safeSvg = DOMPurify.sanitize(renderedSvg, {
+          USE_PROFILES: { svg: true, svgFilters: true },
+        });
         if (isMounted) {
-          setSvg(renderedSvg);
+          setSvg(safeSvg);
           setError(null);
         }
       } catch (err: any) {

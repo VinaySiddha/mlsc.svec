@@ -30,42 +30,54 @@ const storage = getStorage(app);
 
 // Auth is initialized lazily and guarded to prevent crashes when Firebase keys are absent
 let _auth: Auth | null = null;
+function initAuth(): Auth | null {
+  if (_auth) return _auth;
+  if (!firebaseConfig.apiKey) return null;
+  _auth = getAuth(app);
+  if (typeof window !== 'undefined') {
+    setPersistence(_auth, browserLocalPersistence).catch((err) => {
+      console.warn("Firebase Auth persistence setup skipped:", err);
+    });
+  }
+  return _auth;
+}
+
+const INTERNAL_OR_NON_AUTH_PROPS = new Set<string | symbol>([
+  '_delegate',
+  'then',
+  '__esModule',
+]);
+
 const auth: Auth = new Proxy({} as Auth, {
   get(_target, prop) {
-    if (!_auth) {
-      if (!firebaseConfig.apiKey) {
-        return typeof prop === 'string' && prop.startsWith('on') ? () => () => {} : () => Promise.resolve();
-      }
-      try {
-        _auth = getAuth(app);
-        setPersistence(_auth, browserLocalPersistence);
-      } catch (err) {
-        console.warn("Firebase Auth initialization skipped:", err);
-        return () => Promise.resolve();
-      }
+    // Avoid triggering initialization or spoofing Firebase internals / thenables / symbols
+    if (typeof prop === 'symbol' || INTERNAL_OR_NON_AUTH_PROPS.has(prop)) {
+      return undefined;
     }
-    const value = (_auth as any)?.[prop];
+    const instance = initAuth();
+    if (!instance) {
+      if (prop.startsWith('on')) return () => () => {};
+      if (prop === 'signOut') return () => Promise.resolve();
+      return undefined;
+    }
+    const value = (instance as any)[prop];
     if (typeof value === 'function') {
-      return value.bind(_auth);
+      return value.bind(instance);
     }
     return value;
   },
   set(_target, prop, value) {
-    if (!_auth && firebaseConfig.apiKey) {
-      try {
-        _auth = getAuth(app);
-        setPersistence(_auth, browserLocalPersistence);
-      } catch (err) {
-        console.warn("Firebase Auth set skipped:", err);
-      }
-    }
-    if (_auth) {
-      (_auth as any)[prop] = value;
+    const instance = initAuth();
+    if (instance) {
+      (instance as any)[prop] = value;
     }
     return true;
   },
   has(_target, prop) {
-    return true;
+    if (typeof prop === 'symbol' || INTERNAL_OR_NON_AUTH_PROPS.has(prop)) {
+      return false;
+    }
+    return _auth ? prop in _auth : false;
   },
 });
 

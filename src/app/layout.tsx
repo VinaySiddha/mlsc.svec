@@ -7,12 +7,10 @@ import localFont from 'next/font/local';
 import { cn } from '@/lib/utils';
 import Script from 'next/script';
 
-import { CelebrationPopup } from '@/components/celebration-popup';
+import { DeferredCelebrationPopup, DeferredFloatingWidgets } from '@/components/deferred-widgets';
 import { Providers } from '@/components/providers';
 import { HeaderWrapper } from '@/components/header-wrapper';
 import { FooterWrapper } from '@/components/footer-wrapper';
-import { KiriBot } from '@/components/kiri-bot';
-import { TicketFloatingButton } from '@/components/ticket-floating-button';
 import { NavigationLoader } from '@/components/navigation-loader';
 import { Suspense } from 'react';
 
@@ -22,9 +20,10 @@ import { Suspense } from 'react';
 
 const inter = Inter({
   subsets: ['latin'],
-  weight: ['300', '400', '500', '600', '700', '800', '900'],
+  weight: ['400', '500', '600', '700'],
   variable: '--font-inter',
   display: 'swap',
+  preload: false,
 });
 
 const googleSans = localFont({
@@ -233,14 +232,7 @@ export default function RootLayout({
       className="dark"
       suppressHydrationWarning
     >
-      <head>
-        {/* Google AdSense */}
-        <script
-          async
-          src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4523569844866132"
-          crossOrigin="anonymous"
-        />
-      </head>
+      <head />
       <body
         className={cn(
           'antialiased',
@@ -342,7 +334,7 @@ export default function RootLayout({
             <HeaderWrapper />
 
             {/* Announcements / Celebrations */}
-            <CelebrationPopup />
+            <DeferredCelebrationPopup />
 
             {/* =================================================
                 MAIN CONTENT
@@ -362,9 +354,7 @@ export default function RootLayout({
                 FLOATING COMPONENTS
             ================================================= */}
 
-            <KiriBot />
-
-            <TicketFloatingButton />
+            <DeferredFloatingWidgets />
 
             {/* Global Route Transition iOS Loader */}
             <Suspense fallback={null}>
@@ -375,6 +365,14 @@ export default function RootLayout({
 
         {/* Toast Notifications */}
         <Toaster />
+
+        {/* Google AdSense (lazy-loaded so it does not compete with LCP) */}
+        <Script
+          id="google-adsense"
+          src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4523569844866132"
+          crossOrigin="anonymous"
+          strategy="lazyOnload"
+        />
 
         {/* =====================================================
             GOOGLE ANALYTICS

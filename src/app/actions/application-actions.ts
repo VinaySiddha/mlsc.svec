@@ -14,7 +14,10 @@ import { AuthService } from '@/lib/services/auth-service';
 
 async function assertCanMutate(actionName: string) {
   const sessionUser = await AuthService.getSessionUser();
-  if (sessionUser?.role === 'view_only') {
+  if (!sessionUser || !sessionUser.role) {
+    throw new Error(`Unauthorized: Valid admin session required (${actionName}).`);
+  }
+  if (sessionUser.role === 'view_only') {
     throw new Error(`Unauthorized: View-only administrators cannot perform actions (${actionName}).`);
   }
 }
@@ -489,6 +492,15 @@ export async function generateCandidateInsightsAction(input: {
   anythingElse?: string;
 }) {
   try {
+    const sessionUser = await AuthService.getSessionUser();
+    if (!sessionUser || !sessionUser.role) {
+      return { error: 'Unauthorized: Admin session required.' };
+    }
+    const { checkRateLimit } = await import('@/lib/rate-limit');
+    const rate = checkRateLimit(`ai-insights:${sessionUser.email || sessionUser.username || 'admin'}`, 20, 60_000);
+    if (!rate.allowed) {
+      return { error: `Rate limit exceeded. Try again in ${rate.retryAfterSec}s.` };
+    }
     const { generateCandidateInsights } = await import('@/ai/flows/generate-candidate-insights');
     const insights = await generateCandidateInsights(input);
     return { success: true, insights };
