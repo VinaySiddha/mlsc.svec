@@ -13,6 +13,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { DeleteConfirmationDialog } from "@/components/ui/delete-confirmation-dialog";
 import { cn } from "@/lib/utils";
+import { BentoPagination, usePagination } from "@/components/ui/bento-pagination";
 
 const getStatusVariant = (status?: string) => {
   switch (status?.toLowerCase()) {
@@ -121,6 +122,7 @@ export function ApplicationsTable({ applications, domainLabels, userRole }: Appl
   }
 
   const isSuperAdmin = userRole === 'super_admin';
+  const pagination = usePagination(applications, 15, applications.length);
   const canEditAttendance = userRole === 'admin' || userRole === 'super_admin' || userRole === 'panel';
   const canRecommend = userRole === 'admin' || userRole === 'super_admin' || userRole === 'panel' || userRole === 'common_panel';
   const canDelete = userRole === 'admin' || userRole === 'super_admin';
@@ -147,8 +149,8 @@ export function ApplicationsTable({ applications, domainLabels, userRole }: Appl
           </TableRow>
         </TableHeader>
         <TableBody>
-          {applications.length > 0 ? (
-            applications.map((app: any) => {
+          {pagination.paginatedItems.length > 0 ? (
+            pagination.paginatedItems.map((app: any) => {
               const status = app.status || 'Received';
               const isAttended = !!app.interviewAttended;
               const isAttendingLoading = updatingAttendanceId === (app.firestoreId || app.id);
@@ -392,6 +394,18 @@ export function ApplicationsTable({ applications, domainLabels, userRole }: Appl
           )}
         </TableBody>
       </Table>
+
+      <BentoPagination
+        page={pagination.page}
+        totalPages={pagination.totalPages}
+        totalItems={pagination.totalItems}
+        pageSize={pagination.pageSize}
+        onPageChange={pagination.setPage}
+        onPageSizeChange={pagination.setPageSize}
+        pageSizeOptions={[10, 15, 25, 50]}
+        itemLabel="applications"
+        className="px-5 pb-4"
+      />
 
       {/* Dedicated Delete Applicant Confirmation Dialog */}
       <DeleteConfirmationDialog

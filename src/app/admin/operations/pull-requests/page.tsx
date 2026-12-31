@@ -18,15 +18,15 @@ export default async function PullRequestsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-black tracking-tighter text-slate-900 dark:text-white uppercase italic">
+        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
           OPERATIONS <span className="text-[#4285F4]">CENTER</span>
         </h1>
-        <p className="text-slate-400 dark:text-zinc-500 text-[10px] font-bold uppercase tracking-widest mt-1">
+        <p className="text-white/45 text-xs mt-1">
           Real-time system actions, logging and error monitoring
         </p>
       </div>
       <Suspense fallback={
-        <div className="flex flex-col items-center justify-center py-12 text-slate-400 dark:text-zinc-500">
+        <div className="flex flex-col items-center justify-center py-12 text-white/45">
           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#4285F4] mb-3" />
           <p className="text-xs font-bold uppercase tracking-wider">Loading PR Merge Requests...</p>
         </div>

@@ -1,58 +1,37 @@
 'use client';
 
-import React, { useState } from 'react';
-import { 
-  Users, 
-  CheckCircle, 
-  UserCheck, 
-  UserX, 
-  BarChart, 
-  PieChart as PieChartIcon, 
-  TrendingUp, 
-  TrendingDown, 
-  MoreVertical,
-  Calendar,
+import React, { useMemo } from 'react';
+import {
+  Activity,
+  BarChart3,
+  CheckCircle2,
   Layers,
-  ArrowUpRight
+  PieChart as PieChartIcon,
+  TrendingUp,
+  UserCheck,
+  Users,
+  UserX,
 } from 'lucide-react';
 import {
-  AreaChart,
   Area,
-  BarChart as RechartsBarChart,
+  AreaChart,
   Bar,
-  XAxis,
-  YAxis,
+  BarChart,
   CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-  PieChart as RechartsPieChart,
-  Pie,
   Cell,
-  Sector,
+  Pie,
+  PieChart,
   PolarAngleAxis,
   PolarGrid,
   Radar,
-  RadarChart
+  RadarChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
 } from 'recharts';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { cn } from '@/lib/utils';
-import {
-  ChartContainer,
-  ChartLegend,
-  ChartLegendContent,
-  ChartTooltip,
-  ChartTooltipContent,
-  type ChartConfig,
-} from "@/components/ui/chart"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
-
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { DashboardCharts } from '@/components/admin/dashboard-charts';
 
 interface AnalyticsData {
   totalApplications: number;
@@ -67,625 +46,444 @@ interface AnalyticsData {
   timelineData?: { date: string; desktop: number; mobile: number }[];
 }
 
-const COLORS = ['#4285F4', '#34A853', '#FBBC05', '#EA4335', '#8884d8', '#82ca9d', '#ffc658'];
+const COLORS = ['#4285F4', '#10b981', '#f59e0b', '#f43f5e', '#8b5cf6', '#06b6d4', '#ec4899'];
 
-// Interactive active shape for Pie Chart
-const renderActiveShape = (props: any) => {
-  const RADIAN = Math.PI / 180;
-  const { cx, cy, midAngle, innerRadius, outerRadius, startAngle, endAngle, fill, payload, percent, value } = props;
-  const sin = Math.sin(-RADIAN * midAngle);
-  const cos = Math.cos(-RADIAN * midAngle);
-  const sx = cx + (outerRadius + 10) * cos;
-  const sy = cy + (outerRadius + 10) * sin;
-  const mx = cx + (outerRadius + 24) * cos;
-  const my = cy + (outerRadius + 24) * sin;
-  const ex = mx + (cos >= 0 ? 1 : -1) * 16;
-  const ey = my;
-  const textAnchor = cos >= 0 ? 'start' : 'end';
-
-  return (
-    <g>
-      <text x={cx} y={cy} dy={6} textAnchor="middle" fill={fill} className="font-extrabold text-xs tracking-wider uppercase">
-        {payload.name}
-      </text>
-      <Sector
-        cx={cx}
-        cy={cy}
-        innerRadius={innerRadius}
-        outerRadius={outerRadius}
-        startAngle={startAngle}
-        endAngle={endAngle}
-        fill={fill}
-      />
-      <Sector
-        cx={cx}
-        cy={cy}
-        startAngle={startAngle}
-        endAngle={endAngle}
-        innerRadius={outerRadius + 4}
-        outerRadius={outerRadius + 8}
-        fill={fill}
-      />
-      <path d={`M${sx},${sy}L${mx},${my}L${ex},${ey}`} stroke={fill} fill="none" strokeWidth={1.5} />
-      <circle cx={ex} cy={ey} r={2.5} fill={fill} stroke="none" />
-      <text x={ex + (cos >= 0 ? 1 : -1) * 8} y={ey} dy={3} textAnchor={textAnchor} fill="currentColor" className="text-xs font-bold">{`Count: ${value}`}</text>
-      <text x={ex + (cos >= 0 ? 1 : -1) * 8} y={ey} dy={16} textAnchor={textAnchor} fill="currentColor" className="text-[10px] opacity-60">
-        {`(${(percent * 100).toFixed(1)}%)`}
-      </text>
-    </g>
-  );
+const TOOLTIP_STYLE = {
+  backgroundColor: '#0B0B0D',
+  border: '1px solid rgba(255,255,255,0.12)',
+  borderRadius: '12px',
+  fontSize: '12px',
+  color: '#ffffff',
 };
 
-// Mock monthly registration data for the Line/Area Chart to match TailAdmin screenshot style
-const mockMonthlyData = [
-  { month: "Jun '25", registrations: 12 },
-  { month: "Jul '25", registrations: 24 },
-  { month: "Aug '25", registrations: 18 },
-  { month: "Sep '25", registrations: 45 },
-  { month: "Oct '25", registrations: 95 },
-  { month: "Nov '25", registrations: 110 },
-  { month: "Dec '25", registrations: 65 },
-  { month: "Jan '26", registrations: 14 },
-  { month: "Feb '26", registrations: 28 },
-  { month: "Mar '26", registrations: 78 },
-  { month: "Apr '26", registrations: 142 },
-];
+export function AdminDashboardAnalytics({
+  data,
+  applications = [],
+}: {
+  data: AnalyticsData;
+  applications?: any[];
+}) {
+  const safeTotal = data?.totalApplications || 0;
+  const attended = data?.attendedCount || 0;
+  const hired = data?.hiredCount || 0;
+  const rejected = data?.rejectedCount || 0;
 
-const fallbackChartData = [
-  { date: "2024-04-01", desktop: 222, mobile: 150 },
-  { date: "2024-04-02", desktop: 97, mobile: 180 },
-  { date: "2024-04-03", desktop: 167, mobile: 120 },
-  { date: "2024-04-04", desktop: 242, mobile: 260 },
-  { date: "2024-04-05", desktop: 373, mobile: 290 },
-  { date: "2024-04-06", desktop: 301, mobile: 340 },
-  { date: "2024-04-07", desktop: 245, mobile: 180 },
-  { date: "2024-04-08", desktop: 409, mobile: 320 },
-  { date: "2024-04-09", desktop: 59, mobile: 110 },
-  { date: "2024-04-10", desktop: 261, mobile: 190 },
-  { date: "2024-04-11", desktop: 327, mobile: 350 },
-  { date: "2024-04-12", desktop: 292, mobile: 210 },
-  { date: "2024-04-13", desktop: 342, mobile: 380 },
-  { date: "2024-04-14", desktop: 137, mobile: 220 },
-  { date: "2024-04-15", desktop: 120, mobile: 170 },
-  { date: "2024-04-16", desktop: 138, mobile: 190 },
-  { date: "2024-04-17", desktop: 446, mobile: 360 },
-  { date: "2024-04-18", desktop: 364, mobile: 410 },
-  { date: "2024-04-19", desktop: 243, mobile: 180 },
-  { date: "2024-04-20", desktop: 89, mobile: 150 },
-  { date: "2024-04-21", desktop: 137, mobile: 200 },
-  { date: "2024-04-22", desktop: 224, mobile: 170 },
-  { date: "2024-04-23", desktop: 138, mobile: 230 },
-  { date: "2024-04-24", desktop: 387, mobile: 290 },
-  { date: "2024-04-25", desktop: 215, mobile: 250 },
-  { date: "2024-04-26", desktop: 75, mobile: 130 },
-  { date: "2024-04-27", desktop: 383, mobile: 420 },
-  { date: "2024-04-28", desktop: 122, mobile: 180 },
-  { date: "2024-04-29", desktop: 315, mobile: 240 },
-  { date: "2024-04-30", desktop: 454, mobile: 380 },
-  { date: "2024-05-01", desktop: 165, mobile: 220 },
-  { date: "2024-05-02", desktop: 293, mobile: 310 },
-  { date: "2024-05-03", desktop: 247, mobile: 190 },
-  { date: "2024-05-04", desktop: 385, mobile: 420 },
-  { date: "2024-05-05", desktop: 481, mobile: 390 },
-  { date: "2024-05-06", desktop: 498, mobile: 520 },
-  { date: "2024-05-07", desktop: 388, mobile: 300 },
-  { date: "2024-05-08", desktop: 149, mobile: 210 },
-  { date: "2024-05-09", desktop: 227, mobile: 180 },
-  { date: "2024-05-10", desktop: 293, mobile: 330 },
-  { date: "2024-05-11", desktop: 335, mobile: 270 },
-  { date: "2024-05-12", desktop: 197, mobile: 240 },
-  { date: "2024-05-13", desktop: 197, mobile: 160 },
-  { date: "2024-05-14", desktop: 448, mobile: 490 },
-  { date: "2024-05-15", desktop: 473, mobile: 380 },
-  { date: "2024-05-16", desktop: 338, mobile: 400 },
-  { date: "2024-05-17", desktop: 499, mobile: 420 },
-  { date: "2024-05-18", desktop: 315, mobile: 350 },
-  { date: "2024-05-19", desktop: 235, mobile: 180 },
-  { date: "2024-05-20", desktop: 177, mobile: 230 },
-  { date: "2024-05-21", desktop: 82, mobile: 140 },
-  { date: "2024-05-22", desktop: 81, mobile: 120 },
-  { date: "2024-05-23", desktop: 252, mobile: 290 },
-  { date: "2024-05-24", desktop: 294, mobile: 220 },
-  { date: "2024-05-25", desktop: 201, mobile: 250 },
-  { date: "2024-05-26", desktop: 213, mobile: 170 },
-  { date: "2024-05-27", desktop: 420, mobile: 460 },
-  { date: "2024-05-28", desktop: 233, mobile: 190 },
-  { date: "2024-05-29", desktop: 78, mobile: 130 },
-  { date: "2024-05-30", desktop: 340, mobile: 280 },
-  { date: "2024-05-31", desktop: 178, mobile: 230 },
-  { date: "2024-06-01", desktop: 178, mobile: 200 },
-  { date: "2024-06-02", desktop: 470, mobile: 410 },
-  { date: "2024-06-03", desktop: 103, mobile: 160 },
-  { date: "2024-06-04", desktop: 439, mobile: 380 },
-  { date: "2024-06-05", desktop: 88, mobile: 140 },
-  { date: "2024-06-06", desktop: 294, mobile: 250 },
-  { date: "2024-06-07", desktop: 323, mobile: 370 },
-  { date: "2024-06-08", desktop: 385, mobile: 320 },
-  { date: "2024-06-09", desktop: 438, mobile: 480 },
-  { date: "2024-06-10", desktop: 155, mobile: 200 },
-  { date: "2024-06-11", desktop: 92, mobile: 150 },
-  { date: "2024-06-12", desktop: 492, mobile: 420 },
-  { date: "2024-06-13", desktop: 81, mobile: 130 },
-  { date: "2024-06-14", desktop: 426, mobile: 380 },
-  { date: "2024-06-15", desktop: 307, mobile: 350 },
-  { date: "2024-06-16", desktop: 371, mobile: 310 },
-  { date: "2024-06-17", desktop: 475, mobile: 520 },
-  { date: "2024-06-18", desktop: 107, mobile: 170 },
-  { date: "2024-06-19", desktop: 341, mobile: 290 },
-  { date: "2024-06-20", desktop: 408, mobile: 450 },
-  { date: "2024-06-21", desktop: 169, mobile: 210 },
-  { date: "2024-06-22", desktop: 317, mobile: 270 },
-  { date: "2024-06-23", desktop: 480, mobile: 530 },
-  { date: "2024-06-24", desktop: 132, mobile: 180 },
-  { date: "2024-06-25", desktop: 141, mobile: 190 },
-  { date: "2024-06-26", desktop: 434, mobile: 380 },
-  { date: "2024-06-27", desktop: 448, mobile: 490 },
-  { date: "2024-06-28", desktop: 149, mobile: 200 },
-  { date: "2024-06-29", desktop: 103, mobile: 160 },
-  { date: "2024-06-30", desktop: 446, mobile: 400 },
-];
+  const attendanceRate = safeTotal > 0 ? Math.round((attended / safeTotal) * 100) : 0;
+  const hireRate = safeTotal > 0 ? Math.round((hired / safeTotal) * 100) : 0;
+  const rejectionRate = safeTotal > 0 ? Math.round((rejected / safeTotal) * 100) : 0;
+  const interviewToHireRate = attended > 0 ? Math.round((hired / attended) * 100) : 0;
 
-const chartConfig = {
-  visitors: {
-    label: "Applicants",
-  },
-  desktop: {
-    label: "Technical",
-    color: "#4285F4",
-  },
-  mobile: {
-    label: "Non-Technical",
-    color: "#34A853",
-  },
-} satisfies ChartConfig;
+  const techChartData = useMemo(
+    () =>
+      (data?.techDomainData || []).map((item) => ({
+        name: item.name,
+        Applicants: item.count,
+        Attended: item.attended || 0,
+      })),
+    [data?.techDomainData]
+  );
 
-const branchChartConfig = {
-  count: {
-    label: "Applicants",
-    color: "#4285F4",
-  },
-} satisfies ChartConfig;
+  const nonTechChartData = useMemo(
+    () =>
+      (data?.nonTechDomainData || []).map((item) => ({
+        name: item.name,
+        Applicants: item.count,
+        Attended: item.attended || 0,
+      })),
+    [data?.nonTechDomainData]
+  );
 
-const yearChartConfig = {
-  count: {
-    label: "Applicants",
-    color: "#34A853",
-  },
-} satisfies ChartConfig;
+  const branchSorted = useMemo(
+    () => [...(data?.branchData || [])].sort((a, b) => b.count - a.count),
+    [data?.branchData]
+  );
+  const maxBranch = branchSorted[0]?.count || 1;
 
-const techRadarConfig = {
-  applicants: {
-    label: "Applicants",
-    color: "#4285F4",
-  },
-  attended: {
-    label: "Interviews Done",
-    color: "#34A853",
-  },
-} satisfies ChartConfig;
+  const funnelStages = [
+    { label: 'Submitted', value: safeTotal, pct: 100, color: 'bg-[#4285F4]' },
+    { label: 'Interviewed', value: attended, pct: attendanceRate, color: 'bg-cyan-400' },
+    { label: 'Hired', value: hired, pct: hireRate, color: 'bg-emerald-400' },
+    { label: 'Rejected', value: rejected, pct: rejectionRate, color: 'bg-rose-400' },
+  ];
 
-const nonTechRadarConfig = {
-  applicants: {
-    label: "Applicants",
-    color: "#FBBC05",
-  },
-  attended: {
-    label: "Interviews Done",
-    color: "#EA4335",
-  },
-} satisfies ChartConfig;
-
-export function AdminDashboardAnalytics({ data }: { data: AnalyticsData }) {
-  const [nonTechIndex, setNonTechIndex] = useState(0);
-  const [activeTab, setActiveTab] = useState<'monthly' | 'quarterly' | 'annually'>('monthly');
-
-  const hasRealData = !!(data?.timelineData && data.timelineData.length > 0);
-  const rawChartData = hasRealData ? data.timelineData! : fallbackChartData;
-
-  if (!data) {
-    return (
-      <div className="space-y-6 animate-pulse">
-        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
-          {[...Array(4)].map((_, i) => (
-            <div key={i} className="h-32 rounded-2xl bg-slate-200 dark:bg-zinc-800" />
-          ))}
-        </div>
-        <div className="grid gap-6 lg:grid-cols-3">
-          <div className="lg:col-span-2 h-96 rounded-2xl bg-slate-200 dark:bg-zinc-800" />
-          <div className="h-96 rounded-2xl bg-slate-200 dark:bg-zinc-800" />
-        </div>
-      </div>
-    );
-  }
-
-  // Pre-calculate conversion rates and statistics
-  const conversionRate = data.totalApplications > 0 
-    ? ((data.attendedCount / data.totalApplications) * 100).toFixed(1) 
-    : '0';
-
-  const branchRadarData = data.branchData?.map(item => ({
-    subject: item.name,
-    count: item.count
-  })) || [];
-
-  const yearRadarData = data.yearData?.map(item => ({
-    subject: item.name,
-    count: item.count
-  })) || [];
-
-  const techDomainRadarData = data.techDomainData?.map(item => ({
-    subject: item.name,
-    applicants: item.count,
-    attended: item.attended || 0
-  })) || [];
-
-  const nonTechDomainRadarData = data.nonTechDomainData?.map(item => ({
-    subject: item.name,
-    applicants: item.count,
-    attended: item.attended || 0
-  })) || [];
+  const hasTimeline = Boolean(data?.timelineData && data.timelineData.length > 0);
 
   return (
-    <div className="space-y-8">
-      {/* 4 Stat Cards precisely mirroring TailAdmin screenshot layout */}
-      <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-        {/* Card 1: Applicants */}
-        <div className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-2xl p-6 shadow-sm hover:shadow-md transition-shadow">
-          <div className="flex justify-between items-start">
-            <div className="h-11 w-11 rounded-full bg-[#4285F4]/10 border border-[#4285F4]/30 flex items-center justify-center">
-              <Users className="h-5.5 w-5.5 text-[#4285F4]" />
-            </div>
-            <span className="flex items-center gap-1 text-[11px] font-bold text-green-500 bg-green-500/10 px-2 py-0.5 rounded-full">
-              <TrendingUp className="h-3 w-3" />
-              11.01%
-            </span>
-          </div>
-          <div className="mt-4">
-            <p className="text-xs font-bold text-slate-400 dark:text-zinc-500 uppercase tracking-widest">Total Applicants</p>
-            <h4 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight mt-1">
-              {data.totalApplications.toLocaleString()}
-            </h4>
-          </div>
-        </div>
-
-        {/* Card 2: Interviews Done */}
-        <div className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-2xl p-6 shadow-sm hover:shadow-md transition-shadow">
-          <div className="flex justify-between items-start">
-            <div className="h-11 w-11 rounded-full bg-[#34A853]/10 border border-[#34A853]/30 flex items-center justify-center">
-              <UserCheck className="h-5.5 w-5.5 text-[#34A853]" />
-            </div>
-            <span className="flex items-center gap-1 text-[11px] font-bold text-green-500 bg-green-500/10 px-2 py-0.5 rounded-full">
-              <TrendingUp className="h-3 w-3" />
-              8.34%
-            </span>
-          </div>
-          <div className="mt-4">
-            <p className="text-xs font-bold text-slate-400 dark:text-zinc-500 uppercase tracking-widest">Interviews Done</p>
-            <h4 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight mt-1">
-              {data.attendedCount.toLocaleString()}
-            </h4>
-          </div>
-        </div>
-
-        {/* Card 3: New Members */}
-        <div className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-2xl p-6 shadow-sm hover:shadow-md transition-shadow">
-          <div className="flex justify-between items-start">
-            <div className="h-11 w-11 rounded-full bg-[#FBBC05]/10 border border-[#FBBC05]/30 flex items-center justify-center">
-              <CheckCircle className="h-5.5 w-5.5 text-[#FBBC05]" />
-            </div>
-            <span className="flex items-center gap-1 text-[11px] font-bold text-red-500 bg-red-500/10 px-2 py-0.5 rounded-full">
-              <TrendingDown className="h-3 w-3" />
-              2.50%
-            </span>
-          </div>
-          <div className="mt-4">
-            <p className="text-xs font-bold text-slate-400 dark:text-zinc-500 uppercase tracking-widest">Hired Members</p>
-            <h4 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight mt-1">
-              {data.hiredCount.toLocaleString()}
-            </h4>
-          </div>
-        </div>
-
-        {/* Card 4: Selectivity */}
-        <div className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-2xl p-6 shadow-sm hover:shadow-md transition-shadow">
-          <div className="flex justify-between items-start">
-            <div className="h-11 w-11 rounded-full bg-[#EA4335]/10 border border-[#EA4335]/30 flex items-center justify-center">
-              <UserX className="h-5.5 w-5.5 text-[#EA4335]" />
-            </div>
-            <span className="flex items-center gap-1 text-[11px] font-bold text-green-500 bg-green-500/10 px-2 py-0.5 rounded-full">
-              <TrendingUp className="h-3 w-3" />
-              14.2%
-            </span>
-          </div>
-          <div className="mt-4">
-            <p className="text-xs font-bold text-slate-400 dark:text-zinc-500 uppercase tracking-widest">Conversion Rate</p>
-            <h4 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight mt-1">
-              {conversionRate}%
-            </h4>
-          </div>
-        </div>
-      </div>
-
-      {/* Middle Row: Portfolio Performance Area Chart & Branch Radar Chart */}
-      <div className="grid gap-6 lg:grid-cols-3">
-        {/* Large Chart: Domain Applications (Line/Area) */}
-        <div className="lg:col-span-2">
-          <Card className="pt-0 bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-2xl shadow-sm h-full flex flex-col justify-between">
-            <CardHeader className="flex items-center gap-2 space-y-0 border-b py-5 sm:flex-row">
-              <div className="grid flex-1 gap-1">
-                <CardTitle className="text-base font-bold text-slate-900 dark:text-white">Domain Applications</CardTitle>
-                <CardDescription className="text-xs text-slate-400 dark:text-zinc-500 font-semibold">
-                  View of domain-wise registrations (Technical vs Non-Technical)
-                </CardDescription>
-              </div>
-            </CardHeader>
-            <CardContent className="px-2 pt-4 sm:px-6 sm:pt-6 flex-1 flex flex-col justify-center">
-              <ChartContainer
-                config={chartConfig}
-                className="aspect-auto h-[230px] w-full"
-              >
-                <AreaChart data={rawChartData}>
-                  <defs>
-                    <linearGradient id="fillDesktop" x1="0" y1="0" x2="0" y2="1">
-                      <stop
-                        offset="5%"
-                        stopColor="#4285F4"
-                        stopOpacity={0.2}
-                      />
-                      <stop
-                        offset="95%"
-                        stopColor="#4285F4"
-                        stopOpacity={0.01}
-                      />
-                    </linearGradient>
-                    <linearGradient id="fillMobile" x1="0" y1="0" x2="0" y2="1">
-                      <stop
-                        offset="5%"
-                        stopColor="#34A853"
-                        stopOpacity={0.2}
-                      />
-                      <stop
-                        offset="95%"
-                        stopColor="#34A853"
-                        stopOpacity={0.01}
-                      />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid vertical={false} stroke="currentColor" className="text-slate-100 dark:text-zinc-800" />
-                  <XAxis
-                    dataKey="date"
-                    tickLine={false}
-                    axisLine={false}
-                    tickMargin={8}
-                    minTickGap={32}
-                    className="text-slate-400 dark:text-zinc-500 font-semibold text-[10px]"
-                    tickFormatter={(value) => {
-                      const date = new Date(value)
-                      return date.toLocaleDateString("en-US", {
-                        month: "short",
-                        day: "numeric",
-                      })
-                    }}
-                  />
-                  <ChartTooltip
-                    cursor={false}
-                    content={
-                      <ChartTooltipContent
-                        labelFormatter={(value) => {
-                          return new Date(value).toLocaleDateString("en-US", {
-                            month: "short",
-                            day: "numeric",
-                          })
-                        }}
-                        indicator="dot"
-                      />
-                    }
-                  />
-                  <Area
-                    dataKey="mobile"
-                    type="natural"
-                    fill="url(#fillMobile)"
-                    stroke="#34A853"
-                    stackId="a"
-                    strokeWidth={2}
-                  />
-                  <Area
-                    dataKey="desktop"
-                    type="natural"
-                    fill="url(#fillDesktop)"
-                    stroke="#4285F4"
-                    stackId="a"
-                    strokeWidth={2}
-                  />
-                  <ChartLegend content={<ChartLegendContent />} />
-                </AreaChart>
-              </ChartContainer>
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* Branch Radar Chart (1/3 width) */}
-        <div className="lg:col-span-1">
-          <Card className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-2xl shadow-sm h-full flex flex-col justify-between">
-            <CardHeader className="items-center pb-2">
-              <CardTitle className="text-base font-bold text-slate-900 dark:text-white">Branch Distribution</CardTitle>
-              <CardDescription className="text-xs text-slate-400 dark:text-zinc-500 font-semibold text-center">
-                Applicants by engineering branch
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="pb-0 flex-1 flex items-center justify-center">
-              <ChartContainer
-                config={branchChartConfig}
-                className="mx-auto aspect-square w-full max-h-[220px]"
-              >
-                <RadarChart data={branchRadarData}>
-                  <ChartTooltip cursor={false} content={<ChartTooltipContent />} />
-                  <PolarAngleAxis dataKey="subject" tick={{ fontSize: 9, fill: "currentColor", className: "text-slate-400 dark:text-zinc-500 font-bold" }} />
-                  <PolarGrid stroke="currentColor" className="text-slate-100 dark:text-zinc-800/50" />
-                  <Radar
-                    dataKey="count"
-                    fill="var(--color-count)"
-                    fillOpacity={0.6}
-                    dot={{
-                      r: 4,
-                      fillOpacity: 1,
-                    }}
-                  />
-                </RadarChart>
-              </ChartContainer>
-            </CardContent>
-            <CardFooter className="flex-col gap-2 text-xs border-t border-slate-100 dark:border-zinc-800/50 pt-4">
-              <div className="flex items-center gap-2 leading-none font-semibold text-slate-600 dark:text-zinc-400">
-                <TrendingUp className="h-4 w-4 text-[#4285F4]" /> Branch-wise hiring metrics
-              </div>
-              <div className="flex items-center gap-2 leading-none text-[10px] text-slate-400 dark:text-zinc-500 uppercase font-bold tracking-widest">
-                Active Recruitment Cycle
-              </div>
-            </CardFooter>
-          </Card>
-        </div>
-      </div>
-
-      {/* Bottom Row: Technical Domain Radar Chart, Non-Technical Domain Radar Chart & Year Radar Chart */}
-      <div className="grid gap-6 lg:grid-cols-3">
-        {/* Technical Domain Distribution Radar Chart (1/3 width) */}
-        <div className="lg:col-span-1 bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-2xl p-6 shadow-sm flex flex-col justify-between">
-          <div className="flex justify-between items-center mb-4">
+    <div className="space-y-6">
+      {/* ── Real Funnel KPI Strip ── */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="rounded-2xl border border-white/[0.08] bg-[#0B0B0D] p-5">
+          <div className="flex items-start justify-between">
             <div>
-              <h3 className="text-base font-bold text-slate-900 dark:text-white">Technical Domain</h3>
-              <p className="text-[10px] text-slate-400 dark:text-zinc-500 font-semibold mt-0.5">Applicants and interviews per domain</p>
+              <p className="text-[11px] font-medium text-white/45">Total Applicants</p>
+              <p className="text-3xl font-bold text-white mt-1.5 tabular-nums">
+                {safeTotal.toLocaleString()}
+              </p>
+              <p className="text-[11px] text-white/35 mt-1">Current dataset</p>
             </div>
-            <div className="h-9 w-9 rounded-full bg-[#4285F4]/10 flex items-center justify-center">
-              <Layers className="h-4.5 w-4.5 text-[#4285F4]" />
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#4285F4]/25 bg-[#4285F4]/10 text-[#669DF6]">
+              <Users className="h-4 w-4" />
             </div>
           </div>
-
-          <div className="flex-1 flex items-center justify-center min-h-[220px]">
-            <ChartContainer
-              config={techRadarConfig}
-              className="mx-auto aspect-square w-full max-h-[230px]"
-            >
-              <RadarChart
-                data={techDomainRadarData}
-                margin={{
-                  top: -20,
-                  bottom: -10,
-                  left: 0,
-                  right: 0,
-                }}
-              >
-                <ChartTooltip
-                  cursor={false}
-                  content={<ChartTooltipContent indicator="line" />}
-                />
-                <PolarAngleAxis dataKey="subject" tick={{ fontSize: 8, fill: "currentColor", className: "text-slate-400 dark:text-zinc-500 font-bold" }} />
-                <PolarGrid stroke="currentColor" className="text-slate-100 dark:text-zinc-800/50" />
-                <Radar
-                  dataKey="applicants"
-                  fill="var(--color-applicants)"
-                  fillOpacity={0.6}
-                />
-                <Radar dataKey="attended" fill="var(--color-attended)" fillOpacity={0.4} />
-                <ChartLegend className="mt-4" content={<ChartLegendContent />} />
-              </RadarChart>
-            </ChartContainer>
-          </div>
-          
-          <CardFooter className="flex-col gap-2 text-xs border-t border-slate-100 dark:border-zinc-800/50 pt-4 px-0 pb-0 mt-4">
-            <div className="flex items-center gap-2 leading-none font-semibold text-slate-600 dark:text-zinc-400 w-full justify-start">
-              <TrendingUp className="h-4 w-4 text-[#4285F4]" /> Engagement level analysis
-            </div>
-          </CardFooter>
         </div>
 
-        {/* Non-Technical Domain Distribution Radar Chart (1/3 width) */}
-        <div className="lg:col-span-1 bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-2xl p-6 shadow-sm flex flex-col justify-between">
-          <div className="flex justify-between items-center mb-4">
+        <div className="rounded-2xl border border-white/[0.08] bg-[#0B0B0D] p-5">
+          <div className="flex items-start justify-between">
             <div>
-              <h3 className="text-base font-bold text-slate-900 dark:text-white">Non-Technical Domain</h3>
-              <p className="text-[10px] text-slate-400 dark:text-zinc-500 font-semibold mt-0.5">Applicants and interviews per domain</p>
+              <p className="text-[11px] font-medium text-white/45">Interview Turnout</p>
+              <p className="text-3xl font-bold text-cyan-300 mt-1.5 tabular-nums">
+                {attendanceRate}%
+              </p>
+              <p className="text-[11px] text-white/35 mt-1 tabular-nums">
+                {attended.toLocaleString()} interviewed
+              </p>
             </div>
-            <div className="h-9 w-9 rounded-full bg-[#FBBC05]/10 flex items-center justify-center">
-              <Layers className="h-4.5 w-4.5 text-[#FBBC05]" />
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-cyan-500/20 bg-cyan-500/10 text-cyan-300">
+              <UserCheck className="h-4 w-4" />
             </div>
           </div>
-
-          <div className="flex-1 flex items-center justify-center min-h-[220px]">
-            <ChartContainer
-              config={nonTechRadarConfig}
-              className="mx-auto aspect-square w-full max-h-[230px]"
-            >
-              <RadarChart
-                data={nonTechDomainRadarData}
-                margin={{
-                  top: -20,
-                  bottom: -10,
-                  left: 0,
-                  right: 0,
-                }}
-              >
-                <ChartTooltip
-                  cursor={false}
-                  content={<ChartTooltipContent indicator="line" />}
-                />
-                <PolarAngleAxis dataKey="subject" tick={{ fontSize: 8, fill: "currentColor", className: "text-slate-400 dark:text-zinc-500 font-bold" }} />
-                <PolarGrid stroke="currentColor" className="text-slate-100 dark:text-zinc-800/50" />
-                <Radar
-                  dataKey="applicants"
-                  fill="var(--color-applicants)"
-                  fillOpacity={0.6}
-                />
-                <Radar dataKey="attended" fill="var(--color-attended)" fillOpacity={0.4} />
-                <ChartLegend className="mt-4" content={<ChartLegendContent />} />
-              </RadarChart>
-            </ChartContainer>
-          </div>
-          
-          <CardFooter className="flex-col gap-2 text-xs border-t border-slate-100 dark:border-zinc-800/50 pt-4 px-0 pb-0 mt-4">
-            <div className="flex items-center gap-2 leading-none font-semibold text-slate-600 dark:text-zinc-400 w-full justify-start">
-              <TrendingUp className="h-4 w-4 text-[#FBBC05]" /> Engagement level analysis
-            </div>
-          </CardFooter>
         </div>
 
-        {/* Year Radar Chart (1/3 width) */}
-        <div className="lg:col-span-1">
-          <Card className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-2xl p-6 shadow-sm h-full flex flex-col justify-between">
-            <CardHeader className="items-center pb-2 px-0 pt-0">
-              <CardTitle className="text-base font-bold text-slate-900 dark:text-white">Year Distribution</CardTitle>
-              <CardDescription className="text-xs text-slate-400 dark:text-zinc-500 font-semibold text-center">
-                Applicants by academic year
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="pb-0 px-0 flex-1 flex items-center justify-center min-h-[220px]">
-              <ChartContainer
-                config={yearChartConfig}
-                className="mx-auto aspect-square w-full max-h-[230px]"
-              >
-                <RadarChart data={yearRadarData}>
-                  <ChartTooltip cursor={false} content={<ChartTooltipContent />} />
-                  <PolarAngleAxis dataKey="subject" tick={{ fontSize: 8, fill: "currentColor", className: "text-slate-400 dark:text-zinc-500 font-bold" }} />
-                  <PolarGrid stroke="currentColor" className="text-slate-100 dark:text-zinc-800/50" />
-                  <Radar
-                    dataKey="count"
-                    fill="var(--color-count)"
-                    fillOpacity={0.6}
-                    dot={{
-                      r: 4,
-                      fillOpacity: 1,
-                    }}
-                  />
-                </RadarChart>
-              </ChartContainer>
-            </CardContent>
-            <CardFooter className="flex-col gap-2 text-xs border-t border-slate-100 dark:border-zinc-800/50 pt-4 px-0 pb-0 mt-4">
-              <div className="flex items-center gap-2 leading-none font-semibold text-slate-600 dark:text-zinc-400 w-full justify-start">
-                <TrendingUp className="h-4 w-4 text-[#34A853]" /> Year-wise hiring metrics
-              </div>
-            </CardFooter>
-          </Card>
+        <div className="rounded-2xl border border-white/[0.08] bg-[#0B0B0D] p-5">
+          <div className="flex items-start justify-between">
+            <div>
+              <p className="text-[11px] font-medium text-white/45">Selection Rate</p>
+              <p className="text-3xl font-bold text-emerald-400 mt-1.5 tabular-nums">{hireRate}%</p>
+              <p className="text-[11px] text-white/35 mt-1 tabular-nums">
+                {hired.toLocaleString()} hired ({interviewToHireRate}% of interviewed)
+              </p>
+            </div>
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-emerald-500/20 bg-emerald-500/10 text-emerald-400">
+              <CheckCircle2 className="h-4 w-4" />
+            </div>
+          </div>
+        </div>
+
+        <div className="rounded-2xl border border-white/[0.08] bg-[#0B0B0D] p-5">
+          <div className="flex items-start justify-between">
+            <div>
+              <p className="text-[11px] font-medium text-white/45">Rejection Rate</p>
+              <p className="text-3xl font-bold text-rose-400 mt-1.5 tabular-nums">
+                {rejectionRate}%
+              </p>
+              <p className="text-[11px] text-white/35 mt-1 tabular-nums">
+                {rejected.toLocaleString()} rejected
+              </p>
+            </div>
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-rose-500/20 bg-rose-500/10 text-rose-400">
+              <UserX className="h-4 w-4" />
+            </div>
+          </div>
         </div>
       </div>
+
+      {/* ── Recruitment Funnel Visual Strip ── */}
+      <section className="rounded-2xl border border-white/[0.08] bg-[#0B0B0D] p-5 sm:p-6 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h2 className="text-sm font-semibold text-white">Hiring Funnel</h2>
+            <p className="text-xs text-white/45 mt-0.5">
+              End-to-end applicant progression across the recruitment pipeline.
+            </p>
+          </div>
+          <span className="text-[11px] text-white/40 tabular-nums">
+            Live conversion snapshot
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+          {funnelStages.map((stage) => (
+            <div
+              key={stage.label}
+              className="rounded-xl border border-white/[0.06] bg-[#050507] p-4 space-y-2.5"
+            >
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-medium text-white/70">{stage.label}</span>
+                <span className="font-semibold text-white tabular-nums">{stage.pct}%</span>
+              </div>
+              <p className="text-2xl font-bold text-white tabular-nums">
+                {stage.value.toLocaleString()}
+              </p>
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/[0.06]">
+                <div
+                  className={`h-full rounded-full ${stage.color} transition-all duration-500`}
+                  style={{ width: `${Math.max(stage.value > 0 ? 4 : 0, stage.pct)}%` }}
+                />
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* ── Analytics Studio Tabs ── */}
+      <Tabs defaultValue="domains" className="space-y-5">
+        <div className="overflow-x-auto pb-1 -mx-1 px-1">
+          <TabsList className="inline-flex h-auto min-w-max items-center gap-1 rounded-2xl border border-white/[0.08] bg-[#0B0B0D] p-1.5">
+            <TabsTrigger
+              value="domains"
+              className="inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-medium text-white/55 data-[state=active]:bg-[#4285F4]/15 data-[state=active]:text-[#8AB4F8] data-[state=active]:shadow-[inset_0_0_0_1px_rgba(66,133,244,0.3)] hover:text-white/85"
+            >
+              <Layers className="h-3.5 w-3.5" />
+              Domains & Demographics
+            </TabsTrigger>
+            <TabsTrigger
+              value="evaluations"
+              className="inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-medium text-white/55 data-[state=active]:bg-[#4285F4]/15 data-[state=active]:text-[#8AB4F8] data-[state=active]:shadow-[inset_0_0_0_1px_rgba(66,133,244,0.3)] hover:text-white/85"
+            >
+              <BarChart3 className="h-3.5 w-3.5" />
+              Evaluations & AI Insights
+            </TabsTrigger>
+            <TabsTrigger
+              value="timeline"
+              className="inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-medium text-white/55 data-[state=active]:bg-[#4285F4]/15 data-[state=active]:text-[#8AB4F8] data-[state=active]:shadow-[inset_0_0_0_1px_rgba(66,133,244,0.3)] hover:text-white/85"
+            >
+              <TrendingUp className="h-3.5 w-3.5" />
+              Submission Timeline
+            </TabsTrigger>
+          </TabsList>
+        </div>
+
+        {/* ── TAB 1: DOMAINS & DEMOGRAPHICS ── */}
+        <TabsContent value="domains" className="mt-0 space-y-5 focus-visible:outline-none">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            {/* Technical Domains Bar Chart */}
+            <section className="rounded-2xl border border-white/[0.08] bg-[#0B0B0D] p-5 sm:p-6">
+              <div className="mb-4">
+                <h3 className="text-sm font-semibold text-white">Technical Domains</h3>
+                <p className="text-xs text-white/45 mt-0.5">
+                  Applicants vs interviewed count per technical track.
+                </p>
+              </div>
+              {techChartData.length === 0 ? (
+                <p className="py-16 text-center text-xs text-white/40">No technical domain data.</p>
+              ) : (
+                <div className="h-[260px] w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={techChartData} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" vertical={false} />
+                      <XAxis dataKey="name" tick={{ fill: 'rgba(255,255,255,0.5)', fontSize: 10 }} axisLine={false} tickLine={false} />
+                      <YAxis tick={{ fill: 'rgba(255,255,255,0.45)', fontSize: 10 }} axisLine={false} tickLine={false} />
+                      <Tooltip contentStyle={TOOLTIP_STYLE} />
+                      <Bar dataKey="Applicants" fill="#4285F4" radius={[6, 6, 0, 0]} />
+                      <Bar dataKey="Attended" fill="#10b981" radius={[6, 6, 0, 0]} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              )}
+            </section>
+
+            {/* Non-Technical Domains Bar Chart */}
+            <section className="rounded-2xl border border-white/[0.08] bg-[#0B0B0D] p-5 sm:p-6">
+              <div className="mb-4">
+                <h3 className="text-sm font-semibold text-white">Non-Technical Domains</h3>
+                <p className="text-xs text-white/45 mt-0.5">
+                  Applicants vs interviewed count per operations/creative track.
+                </p>
+              </div>
+              {nonTechChartData.length === 0 ? (
+                <p className="py-16 text-center text-xs text-white/40">No non-technical domain data.</p>
+              ) : (
+                <div className="h-[260px] w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={nonTechChartData} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" vertical={false} />
+                      <XAxis dataKey="name" tick={{ fill: 'rgba(255,255,255,0.5)', fontSize: 10 }} axisLine={false} tickLine={false} />
+                      <YAxis tick={{ fill: 'rgba(255,255,255,0.45)', fontSize: 10 }} axisLine={false} tickLine={false} />
+                      <Tooltip contentStyle={TOOLTIP_STYLE} />
+                      <Bar dataKey="Applicants" fill="#f59e0b" radius={[6, 6, 0, 0]} />
+                      <Bar dataKey="Attended" fill="#10b981" radius={[6, 6, 0, 0]} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              )}
+            </section>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+            {/* Status Breakdown Donut */}
+            <section className="rounded-2xl border border-white/[0.08] bg-[#0B0B0D] p-5 sm:p-6">
+              <div className="mb-4 flex items-center justify-between">
+                <div>
+                  <h3 className="text-sm font-semibold text-white">Pipeline Status</h3>
+                  <p className="text-xs text-white/45 mt-0.5">Distribution by current stage</p>
+                </div>
+                <PieChartIcon className="h-4 w-4 text-white/35" />
+              </div>
+              {(data?.statusData || []).length === 0 ? (
+                <p className="py-12 text-center text-xs text-white/40">No status data.</p>
+              ) : (
+                <div className="space-y-4">
+                  <div className="h-[190px] w-full">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <PieChart>
+                        <Pie
+                          data={data.statusData}
+                          dataKey="count"
+                          nameKey="name"
+                          innerRadius={52}
+                          outerRadius={78}
+                          paddingAngle={3}
+                          stroke="none"
+                        >
+                          {data.statusData.map((_, idx) => (
+                            <Cell key={idx} fill={COLORS[idx % COLORS.length]} />
+                          ))}
+                        </Pie>
+                        <Tooltip contentStyle={TOOLTIP_STYLE} />
+                      </PieChart>
+                    </ResponsiveContainer>
+                  </div>
+                  <div className="space-y-1.5">
+                    {data.statusData.map((s, idx) => (
+                      <div key={s.name} className="flex items-center justify-between text-xs">
+                        <span className="flex items-center gap-2 text-white/70 truncate">
+                          <span
+                            className="h-2 w-2 rounded-full shrink-0"
+                            style={{ backgroundColor: COLORS[idx % COLORS.length] }}
+                          />
+                          {s.name}
+                        </span>
+                        <span className="font-semibold text-white tabular-nums">{s.count}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </section>
+
+            {/* Branch Ranking + Radar */}
+            <section className="rounded-2xl border border-white/[0.08] bg-[#0B0B0D] p-5 sm:p-6">
+              <div className="mb-4">
+                <h3 className="text-sm font-semibold text-white">Branch Distribution</h3>
+                <p className="text-xs text-white/45 mt-0.5">Engineering branch volume</p>
+              </div>
+              {branchSorted.length === 0 ? (
+                <p className="py-12 text-center text-xs text-white/40">No branch data.</p>
+              ) : (
+                <div className="space-y-4">
+                  <div className="h-[190px] w-full">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <RadarChart data={branchSorted}>
+                        <PolarGrid stroke="rgba(255,255,255,0.08)" />
+                        <PolarAngleAxis dataKey="name" tick={{ fill: 'rgba(255,255,255,0.55)', fontSize: 10 }} />
+                        <Tooltip contentStyle={TOOLTIP_STYLE} />
+                        <Radar dataKey="count" stroke="#4285F4" fill="#4285F4" fillOpacity={0.35} />
+                      </RadarChart>
+                    </ResponsiveContainer>
+                  </div>
+                  <div className="space-y-2">
+                    {branchSorted.slice(0, 5).map((b) => (
+                      <div key={b.name} className="space-y-1">
+                        <div className="flex items-center justify-between text-[11px]">
+                          <span className="text-white/75 font-medium">{b.name}</span>
+                          <span className="text-white/50 tabular-nums">{b.count}</span>
+                        </div>
+                        <div className="h-1 w-full rounded-full bg-white/[0.06] overflow-hidden">
+                          <div
+                            className="h-full rounded-full bg-[#4285F4]"
+                            style={{ width: `${Math.round((b.count / maxBranch) * 100)}%` }}
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </section>
+
+            {/* Academic Year Breakdown */}
+            <section className="rounded-2xl border border-white/[0.08] bg-[#0B0B0D] p-5 sm:p-6">
+              <div className="mb-4">
+                <h3 className="text-sm font-semibold text-white">Year Distribution</h3>
+                <p className="text-xs text-white/45 mt-0.5">Applicants by academic year</p>
+              </div>
+              {(data?.yearData || []).length === 0 ? (
+                <p className="py-12 text-center text-xs text-white/40">No year data.</p>
+              ) : (
+                <div className="h-[270px] w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={data.yearData} layout="vertical" margin={{ top: 8, right: 16, left: 0, bottom: 0 }}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" horizontal={false} />
+                      <XAxis type="number" tick={{ fill: 'rgba(255,255,255,0.45)', fontSize: 10 }} axisLine={false} tickLine={false} />
+                      <YAxis type="category" dataKey="name" tick={{ fill: 'rgba(255,255,255,0.7)', fontSize: 11 }} axisLine={false} tickLine={false} width={60} />
+                      <Tooltip contentStyle={TOOLTIP_STYLE} />
+                      <Bar dataKey="count" fill="#8b5cf6" radius={[0, 6, 6, 0]} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              )}
+            </section>
+          </div>
+        </TabsContent>
+
+        {/* ── TAB 2: EVALUATIONS & AI INSIGHTS ── */}
+        <TabsContent value="evaluations" className="mt-0 focus-visible:outline-none">
+          <div className="space-y-4">
+            <div className="rounded-2xl border border-white/[0.08] bg-[#0B0B0D] px-5 py-4">
+              <h3 className="text-sm font-semibold text-white">Reviewer Scores & AI Screening Metrics</h3>
+              <p className="text-xs text-white/45 mt-0.5">
+                Academic standing, evaluation averages, talent tiers, and automated screening breakdowns moved out of the Command Center for focused analysis.
+              </p>
+            </div>
+            <DashboardCharts applications={applications} />
+          </div>
+        </TabsContent>
+
+        {/* ── TAB 3: SUBMISSION TIMELINE ── */}
+        <TabsContent value="timeline" className="mt-0 focus-visible:outline-none">
+          <section className="rounded-2xl border border-white/[0.08] bg-[#0B0B0D] p-5 sm:p-6">
+            <div className="mb-4">
+              <h3 className="text-sm font-semibold text-white">Submission Velocity</h3>
+              <p className="text-xs text-white/45 mt-0.5">
+                Daily submission volume recorded during the recruitment cycle (real data only).
+              </p>
+            </div>
+            {!hasTimeline ? (
+              <div className="rounded-2xl border border-dashed border-white/[0.08] bg-[#050507] py-16 px-6 text-center">
+                <Activity className="h-6 w-6 text-white/30 mx-auto mb-2.5" />
+                <p className="text-sm font-medium text-white/75">No timeline series available yet</p>
+                <p className="text-xs text-white/40 mt-1">
+                  Once daily submission timestamps are returned by analytics, they will plot here automatically.
+                </p>
+              </div>
+            ) : (
+              <div className="h-[320px] w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <AreaChart data={data.timelineData} margin={{ top: 10, right: 16, left: -12, bottom: 0 }}>
+                    <defs>
+                      <linearGradient id="fillTechTimeline" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="#4285F4" stopOpacity={0.35} />
+                        <stop offset="95%" stopColor="#4285F4" stopOpacity={0} />
+                      </linearGradient>
+                      <linearGradient id="fillNonTechTimeline" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="#10b981" stopOpacity={0.3} />
+                        <stop offset="95%" stopColor="#10b981" stopOpacity={0} />
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" vertical={false} />
+                    <XAxis
+                      dataKey="date"
+                      tick={{ fill: 'rgba(255,255,255,0.45)', fontSize: 10 }}
+                      axisLine={false}
+                      tickLine={false}
+                      tickFormatter={(val) => {
+                        const d = new Date(val);
+                        return Number.isNaN(d.getTime())
+                          ? val
+                          : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+                      }}
+                    />
+                    <YAxis tick={{ fill: 'rgba(255,255,255,0.45)', fontSize: 10 }} axisLine={false} tickLine={false} />
+                    <Tooltip contentStyle={TOOLTIP_STYLE} />
+                    <Area type="monotone" dataKey="desktop" name="Technical" stroke="#4285F4" strokeWidth={2} fill="url(#fillTechTimeline)" />
+                    <Area type="monotone" dataKey="mobile" name="Non-Technical" stroke="#10b981" strokeWidth={2} fill="url(#fillNonTechTimeline)" />
+                  </AreaChart>
+                </ResponsiveContainer>
+              </div>
+            )}
+          </section>
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }

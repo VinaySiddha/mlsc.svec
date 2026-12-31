@@ -70,11 +70,19 @@ export async function getUserProfile(uid: string): Promise<UserProfile | null> {
 
 export async function updateUserProfile(uid: string, data: {
   displayName?: string;
+  tagline?: string;
+  location?: string;
+  phone?: string;
   bio?: string;
   rollNo?: string;
   branch?: string;
   yearOfStudy?: string;
+  graduationYear?: string;
+  skills?: string[];
+  interests?: string[];
   linkedin?: string;
+  github?: string;
+  portfolio?: string;
   photoURL?: string;
   emailNotifications?: boolean;
 }): Promise<{ success: boolean; error?: string }> {

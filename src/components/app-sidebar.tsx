@@ -1,13 +1,15 @@
 'use client';
 
 import * as React from "react";
-import { 
-  LayoutDashboard, 
-  Users, 
-  Calendar, 
-  BarChart3, 
-  Bell, 
-  Shield, 
+import {
+  LayoutDashboard,
+  Users,
+  Calendar,
+  CalendarDays,
+  CalendarPlus,
+  ClipboardList,
+  BarChart3,
+  Shield,
   BookOpen,
   Briefcase,
   Globe,
@@ -15,10 +17,28 @@ import {
   HelpCircle,
   Megaphone,
   Activity,
-  Coins
-} from 'lucide-react';
+  Coins,
+  FileText,
+  UserCheck,
+  SlidersHorizontal,
+  Clock,
+  Wallet,
+  ReceiptText,
+  ScrollText,
+  AlertTriangle,
+  Bug,
+  Flag,
+  UserPlus,
+  GitPullRequest,
+  CreditCard,
+  Upload,
+  FilePlus2,
+  BrainCircuit,
+  MessageSquare,
+  LayoutTemplate,
+} from "lucide-react";
 
-import { NavMain } from "@/components/nav-main";
+import { NavMain, type NavMainItem } from "@/components/nav-main";
 import { NavProjects } from "@/components/nav-projects";
 import { NavUser } from "@/components/nav-user";
 import { TeamSwitcher } from "@/components/team-switcher";
@@ -41,204 +61,202 @@ interface AppSidebarProps extends React.ComponentProps<typeof Sidebar> {
   chapters?: string[];
 }
 
-// Roles that can see all admin nav items
-const FULL_ACCESS_ROLES: string[] = [ROLES.SUPER_ADMIN, 'admin'];
-// Roles that can see event-related nav
-const EVENT_ACCESS_ROLES: string[] = [ROLES.SUPER_ADMIN, 'admin', ROLES.EVENT_ADMIN];
-// Roles that can see community/content nav
-const CONTENT_ACCESS_ROLES: string[] = [ROLES.SUPER_ADMIN, 'admin', ROLES.COMMUNITY_MODERATOR];
+const FULL_ACCESS_ROLES: string[] = [ROLES.SUPER_ADMIN, "admin"];
+const EVENT_ACCESS_ROLES: string[] = [ROLES.SUPER_ADMIN, "admin", ROLES.EVENT_ADMIN];
+const CONTENT_ACCESS_ROLES: string[] = [ROLES.SUPER_ADMIN, "admin", ROLES.COMMUNITY_MODERATOR];
 
-export function AppSidebar({ userRole, username, userEmail, panelDomain, adminChapter = '3.0', chapters = ['3.0', '4.0'], ...props }: AppSidebarProps) {
+export function AppSidebar({
+  userRole,
+  username,
+  userEmail,
+  panelDomain,
+  adminChapter = "3.0",
+  chapters = ["3.0", "4.0"],
+  ...props
+}: AppSidebarProps) {
   const isFullAdmin = FULL_ACCESS_ROLES.includes(userRole);
   const canSeeEvents = EVENT_ACCESS_ROLES.includes(userRole);
   const canSeeContent = CONTENT_ACCESS_ROLES.includes(userRole);
+  const canSeeApplications =
+    userRole === "super_admin" ||
+    userRole === "admin" ||
+    userRole === "panel" ||
+    userRole === "common_panel" ||
+    userRole === "view_only";
 
-  const canSeeApplications = userRole === 'super_admin' || userRole === 'admin' || userRole === 'panel' || userRole === 'common_panel' || userRole === 'view_only';
-
-  // Main Platform Links — shown based on role
-  const navMainItems = [
+  const overviewItems: NavMainItem[] = [
     {
       title: "Dashboard",
       url: "/admin",
       icon: LayoutDashboard,
-      isActive: true,
     },
-    ...(canSeeApplications ? [
-      {
-        title: "Applications",
-        url: "/admin/applications",
-        icon: Briefcase,
-        items: isFullAdmin ? [
-          { title: "All Applications", url: "/admin/applications" },
-          { title: "Attendance Tracker", url: "/admin/attendance" },
-          { title: "Hiring Settings", url: "/admin/hiring-settings" },
-          { title: "Set Deadline", url: "/admin/deadline" },
-        ] : [
-          { title: "All Applications", url: "/admin/applications" },
-          { title: "Attendance Tracker", url: "/admin/attendance" },
-        ]
-      }
-    ] : []),
-    ...(canSeeEvents ? [
-      {
-        title: "Events",
-        url: "/admin/events",
-        icon: Calendar,
-      },
-    ] : []),
-    ...(isFullAdmin ? [
-      {
-        title: "Team",
-        url: "/admin/team",
-        icon: Users,
-      },
-      {
-        title: "Payments",
-        url: "/admin/payments",
-        icon: Coins,
-        items: [
+    ...(isFullAdmin
+      ? [
           {
-            title: "Overview & Reports",
-            url: "/admin/payments",
-          },
-          {
-            title: "Donation Ledger",
-            url: "/admin/payments/ledger",
-          }
-        ]
-      },
-      {
-        title: "Analytics",
-        url: "/admin/analytics",
-        icon: BarChart3,
-      },
-      {
-        title: "Operations Center",
-        url: "/admin/operations",
-        icon: Activity,
-        items: [
-          {
-            title: "System Activity",
-            url: "/admin/operations/activity",
-          },
-          {
-            title: "Error Reports",
-            url: "/admin/operations/errors",
-          },
-          {
-            title: "Bug Feedback",
-            url: "/admin/operations/bugs",
-          },
-          {
-            title: "Community Flags",
-            url: "/admin/operations/moderation",
-          },
-          {
-            title: "Latest Users",
-            url: "/admin/operations/users",
-          },
-          {
-            title: "Contributor Requests",
-            url: "/admin/operations/contributors",
-          },
-          {
-            title: "PR Merge Requests",
-            url: "/admin/operations/pull-requests",
-          },
-          {
-            title: "ATS Payments",
-            url: "/admin/operations/ats-payments",
+            title: "Analytics",
+            url: "/admin/analytics",
+            icon: BarChart3,
           },
         ]
-      },
-      {
-        title: "Users",
-        url: "/admin/users",
-        icon: Shield,
-      },
-    ] : []),
-    ...(canSeeContent ? [
-      {
-        title: "Announcement Ticker",
-        url: "/admin/notifications",
-        icon: Megaphone,
-      },
-    ] : []),
-    ...(isFullAdmin ? [
-      {
-        title: "Platform Tools",
-        url: "#",
-        icon: Settings,
-        items: [
-          {
-            title: "Bulk Update",
-            url: "/admin/bulk-update",
-          },
-          {
-            title: "Internal Reg.",
-            url: "/admin/internal-registration",
-          },
-          {
-            title: "Quiz Manager",
-            url: "/admin/quizzes",
-          },
-          {
-            title: "Community",
-            url: "/admin/community",
-          },
-          {
-            title: "Home Page Config",
-            url: "/admin/home",
-          }
-        ]
-      }
-    ] : [])
+      : []),
   ];
+
+  const eventsAndPeopleItems: NavMainItem[] = [
+    ...(canSeeEvents
+      ? [
+          {
+            title: "Events",
+            url: "/admin/events",
+            icon: Calendar,
+            items: [
+              { title: "All Events", url: "/admin/events", icon: CalendarDays },
+              { title: "Registrations Hub", url: "/admin/events/registrations", icon: ClipboardList },
+              { title: "Create Event", url: "/admin/events/new", icon: CalendarPlus },
+            ],
+          },
+        ]
+      : []),
+    ...(canSeeApplications
+      ? [
+          {
+            title: "Applications",
+            url: "/admin/applications",
+            icon: Briefcase,
+            items: isFullAdmin
+              ? [
+                  { title: "All Applications", url: "/admin/applications", icon: FileText },
+                  { title: "Attendance Tracker", url: "/admin/attendance", icon: UserCheck },
+                  { title: "Hiring Settings", url: "/admin/hiring-settings", icon: SlidersHorizontal },
+                  { title: "Set Deadline", url: "/admin/deadline", icon: Clock },
+                ]
+              : [
+                  { title: "All Applications", url: "/admin/applications", icon: FileText },
+                  { title: "Attendance Tracker", url: "/admin/attendance", icon: UserCheck },
+                ],
+          },
+        ]
+      : []),
+    ...(isFullAdmin
+      ? [
+          {
+            title: "Users",
+            url: "/admin/users",
+            icon: Shield,
+          },
+          {
+            title: "Team",
+            url: "/admin/team",
+            icon: Users,
+          },
+        ]
+      : []),
+  ];
+
+  const communityAndFinanceItems: NavMainItem[] = [
+    ...(isFullAdmin
+      ? [
+          {
+            title: "Payments",
+            url: "/admin/payments",
+            icon: Coins,
+            items: [
+              { title: "Overview & Reports", url: "/admin/payments", icon: Wallet },
+              { title: "Donation Ledger", url: "/admin/payments/ledger", icon: ReceiptText },
+            ],
+          },
+        ]
+      : []),
+    ...(canSeeContent
+      ? [
+          {
+            title: "Announcements",
+            url: "/admin/notifications",
+            icon: Megaphone,
+          },
+        ]
+      : []),
+  ];
+
+  const systemItems: NavMainItem[] = isFullAdmin
+    ? [
+        {
+          title: "Operations Center",
+          url: "/admin/operations",
+          icon: Activity,
+          items: [
+            { title: "System Activity", url: "/admin/operations/activity", icon: ScrollText },
+            { title: "Error Reports", url: "/admin/operations/errors", icon: AlertTriangle },
+            { title: "Bug Feedback", url: "/admin/operations/bugs", icon: Bug },
+            { title: "Community Flags", url: "/admin/operations/moderation", icon: Flag },
+            { title: "Latest Users", url: "/admin/operations/users", icon: UserPlus },
+            { title: "Contributor Requests", url: "/admin/operations/contributors", icon: Users },
+            { title: "PR Merge Requests", url: "/admin/operations/pull-requests", icon: GitPullRequest },
+            { title: "ATS Payments", url: "/admin/operations/ats-payments", icon: CreditCard },
+          ],
+        },
+        {
+          title: "Platform Tools",
+          url: "#",
+          icon: Settings,
+          items: [
+            { title: "Bulk Update", url: "/admin/bulk-update", icon: Upload },
+            { title: "Internal Reg.", url: "/admin/internal-registration", icon: FilePlus2 },
+            { title: "Quiz Manager", url: "/admin/quizzes", icon: BrainCircuit },
+            { title: "Community", url: "/admin/community", icon: MessageSquare },
+            { title: "Home Page Config", url: "/admin/home", icon: LayoutTemplate },
+          ],
+        },
+      ]
+    : [];
 
   const quickLinks = [
-    {
-      name: "Public Website",
-      url: "/",
-      icon: Globe,
-    },
-    {
-      name: "Hiring Form",
-      url: "/apply",
-      icon: BookOpen,
-    },
-    {
-      name: "Community Forum",
-      url: "/community",
-      icon: HelpCircle,
-    }
+    { name: "Public Website", url: "/", icon: Globe },
+    { name: "Hiring Form", url: "/apply", icon: BookOpen },
+    { name: "Community Forum", url: "/community", icon: HelpCircle },
   ];
 
-  // Determine display email for sidebar user widget
   const roleLabel = ROLE_LABELS[userRole as Role] || userRole;
-  const displayEmail = userEmail || `${roleLabel} Access`;
-
   const userData = {
     name: username,
-    email: displayEmail,
+    email: userEmail || `${roleLabel} Access`,
     role: userRole,
   };
 
   return (
-    <Sidebar collapsible="icon" {...props}>
-      <SidebarHeader>
-        <ChapterSwitcher userRole={userRole} currentChapter={adminChapter} chapters={chapters} />
+    <Sidebar
+      collapsible="icon"
+      className="border-r border-white/[0.07] bg-[#070709]"
+      {...props}
+    >
+      <SidebarHeader className="gap-2 border-b border-white/[0.06] pb-3">
+        <ChapterSwitcher
+          userRole={userRole}
+          currentChapter={adminChapter}
+          chapters={chapters}
+        />
         <TeamSwitcher userRole={userRole} panelDomain={panelDomain} />
       </SidebarHeader>
-      
-      <SidebarContent>
-        <NavMain items={navMainItems} />
-        <NavProjects projects={quickLinks} />
+
+      <SidebarContent className="gap-1 py-2">
+        <NavMain label="Overview" items={overviewItems} />
+        {eventsAndPeopleItems.length > 0 && (
+          <NavMain label="Events & People" items={eventsAndPeopleItems} />
+        )}
+        {communityAndFinanceItems.length > 0 && (
+          <NavMain label="Community & Finance" items={communityAndFinanceItems} />
+        )}
+        {systemItems.length > 0 && (
+          <NavMain label="System" items={systemItems} />
+        )}
+        <div className="mt-2 border-t border-white/[0.05] pt-2">
+          <NavProjects projects={quickLinks} />
+        </div>
       </SidebarContent>
-      
-      <SidebarFooter>
+
+      <SidebarFooter className="border-t border-white/[0.06] pt-2">
         <NavUser user={userData} />
       </SidebarFooter>
-      
+
       <SidebarRail />
     </Sidebar>
   );

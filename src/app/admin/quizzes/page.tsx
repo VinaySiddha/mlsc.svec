@@ -16,15 +16,15 @@ export default async function AdminQuizPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-black tracking-tighter text-slate-900 dark:text-white uppercase italic">
+        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
           Daily Quiz <span className="text-[#EA4335]">Manager</span>
         </h1>
-        <p className="text-slate-400 dark:text-zinc-500 text-[10px] font-bold uppercase tracking-widest mt-1">
+        <p className="text-white/45 text-xs mt-1">
           Create unique daily challenges, edit AI-generated questions, and monitor student submissions
         </p>
       </div>
 
-      <div className="bg-white dark:bg-[#050505]/60 backdrop-blur-xl border border-slate-200 dark:border-zinc-800 rounded-3xl p-6 md:p-8 shadow-sm">
+      <div className="bg-white dark:bg-[#050505]/60 backdrop-blur-xl border border-white/[0.08] rounded-3xl p-6 md:p-8 shadow-sm">
         <QuizManager />
       </div>
     </div>

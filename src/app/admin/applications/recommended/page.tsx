@@ -30,10 +30,10 @@ export default async function RecommendedApplicationsPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-black tracking-tighter text-slate-900 dark:text-white uppercase italic flex items-center gap-2">
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white flex items-center gap-2">
             <span className="text-yellow-500">★ Recommended</span> Finalists
           </h1>
-          <p className="text-slate-400 dark:text-zinc-500 text-[10px] font-bold uppercase tracking-widest mt-1">Review top candidates and perform bulk hiring actions</p>
+          <p className="text-white/45 text-xs mt-1">Review top candidates and perform bulk hiring actions</p>
         </div>
         <Button asChild variant="outline" className="border-white/10 bg-white/5">
           <Link href="/admin/applications">
@@ -43,7 +43,7 @@ export default async function RecommendedApplicationsPage() {
         </Button>
       </div>
 
-      <div className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-2xl overflow-hidden shadow-sm p-6">
+      <div className="bg-[#0B0B0D] border border-white/[0.08] rounded-2xl overflow-hidden shadow-sm p-6">
         <Suspense fallback={<div className="flex justify-center p-12"><Loader2 className="animate-spin text-primary size-8" /></div>}>
           <RecommendedDashboard initialApplications={pendingRecommended} userRole={userRole} />
         </Suspense>

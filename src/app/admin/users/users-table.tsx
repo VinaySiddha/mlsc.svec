@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { assignUserRole, disableUser, createUserManually, adminUpdateUser, deleteUser } from '@/lib/user-service';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
@@ -25,6 +26,7 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
+import { BentoPagination, usePagination } from '@/components/ui/bento-pagination';
 
 const DOMAIN_OPTIONS = [
   { value: 'gen_ai', label: 'Generative AI' },
@@ -206,6 +208,8 @@ export function UsersTable({ users: initialUsers }: { users: UserProfile[] }) {
     u.rollNo?.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
+  const pagination = usePagination(filteredUsers, 12, searchQuery);
+
   return (
     <div className="space-y-6">
       {/* Header Actions */}
@@ -355,7 +359,7 @@ export function UsersTable({ users: initialUsers }: { users: UserProfile[] }) {
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-          {filteredUsers.map(user => {
+          {pagination.paginatedItems.map(user => {
             const isSuperAdminEmail = user.email === 'vinaysiddha19@gmail.com';
 
             return (
@@ -365,19 +369,22 @@ export function UsersTable({ users: initialUsers }: { users: UserProfile[] }) {
               >
                 {/* User Header */}
                 <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-center gap-3 overflow-hidden">
-                    <Avatar className="h-10 w-10 border border-white/10 shrink-0">
+                  <Link
+                    href={`/admin/users/${encodeURIComponent(user.uid)}`}
+                    className="flex items-center gap-3 overflow-hidden group/profile"
+                  >
+                    <Avatar className="h-10 w-10 border border-white/10 shrink-0 group-hover/profile:border-[#4285F4]/50 transition-colors">
                       <AvatarImage src={user.photoURL} alt={user.displayName} />
                       <AvatarFallback className="bg-[#4285F4]/20 text-[#4285F4]">{user.displayName?.[0]?.toUpperCase() || '?'}</AvatarFallback>
                     </Avatar>
                     <div className="flex flex-col overflow-hidden">
-                      <span className="font-bold text-sm truncate text-white">{user.displayName || 'Unnamed'}</span>
+                      <span className="font-bold text-sm truncate text-white group-hover/profile:text-[#7AB0FF] transition-colors">{user.displayName || 'Unnamed'}</span>
                       <span className="text-xs text-muted-foreground truncate" title={user.email}>{user.email}</span>
                       {user.username && (
                         <span className="text-[10px] text-muted-foreground/60 font-mono">@{user.username}</span>
                       )}
                     </div>
-                  </div>
+                  </Link>
                   
                   <div className="flex flex-col items-end gap-1 shrink-0">
                     <Badge variant="outline" className={`text-[10px] uppercase tracking-widest px-2 py-0.5 rounded-full ${user.disabled ? 'border-red-500/30 text-red-500/70 bg-red-500/10' : 'border-[#34A853]/30 text-[#34A853] bg-[#34A853]/10'}`}>
@@ -487,6 +494,17 @@ export function UsersTable({ users: initialUsers }: { users: UserProfile[] }) {
           })}
         </div>
       )}
+
+      <BentoPagination
+        page={pagination.page}
+        totalPages={pagination.totalPages}
+        totalItems={pagination.totalItems}
+        pageSize={pagination.pageSize}
+        onPageChange={pagination.setPage}
+        onPageSizeChange={pagination.setPageSize}
+        pageSizeOptions={[8, 12, 24, 48]}
+        itemLabel="users"
+      />
 
       {/* Edit User Modal */}
       {editingUser && (

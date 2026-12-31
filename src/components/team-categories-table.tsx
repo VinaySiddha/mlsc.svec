@@ -21,6 +21,7 @@ import { useToast } from "@/hooks/use-toast";
 import { deleteTeamCategory } from "@/app/actions";
 import { useRouter } from "next/navigation";
 import { Badge } from "./ui/badge";
+import { BentoPagination, usePagination } from "./ui/bento-pagination";
 
 
 interface TeamCategoriesTableProps {
@@ -29,6 +30,7 @@ interface TeamCategoriesTableProps {
 
 export function TeamCategoriesTable({ categories }: TeamCategoriesTableProps) {
     const [isDeleting, setIsDeleting] = useState(false);
+    const pagination = usePagination(categories, 10);
     const { toast } = useToast();
     const router = useRouter();
 
@@ -77,8 +79,8 @@ export function TeamCategoriesTable({ categories }: TeamCategoriesTableProps) {
           </TableRow>
         </TableHeader>
         <TableBody>
-          {categories.length > 0 ? (
-            categories.map((category: any) => (
+          {pagination.paginatedItems.length > 0 ? (
+            pagination.paginatedItems.map((category: any) => (
                 <TableRow key={category.id}>
                   <TableCell className="font-medium">
                         {category.subDomain}
@@ -131,6 +133,17 @@ export function TeamCategoriesTable({ categories }: TeamCategoriesTableProps) {
           )}
         </TableBody>
       </Table>
+      <BentoPagination
+        page={pagination.page}
+        totalPages={pagination.totalPages}
+        totalItems={pagination.totalItems}
+        pageSize={pagination.pageSize}
+        onPageChange={pagination.setPage}
+        onPageSizeChange={pagination.setPageSize}
+        pageSizeOptions={[5, 10, 20, 50]}
+        itemLabel="categories"
+        className="px-4 pb-4"
+      />
     </div>
   );
 }
