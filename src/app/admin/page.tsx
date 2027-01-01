@@ -1,4 +1,4 @@
-import { getApplications, getTeamMembers, getGlobalSettings } from "@/app/actions";
+import { getApplications, getTeamMembers, getGlobalSettings } from "@/lib/go-client";
 import { headers, cookies } from "next/headers";
 import { collection, getDocs } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
@@ -146,13 +146,13 @@ export default async function AdminPage() {
       hiredApps={hiredApps}
       pendingApps={pendingApps}
       isHiringOpen={isHiringOpen}
-      recentApplications={recentApplications}
+      recentApplications={[]}
       roadmap={roadmap}
       totalDonationsAmount={totalDonationsAmount}
       paidDonationsCount={paidDonationsCount}
       pendingDonationsCount={pendingDonationsCount}
-      recentDonations={recentDonations}
-      applications={applications}
+      recentDonations={[]}
+      applications={[]}
     />
   );
 }
