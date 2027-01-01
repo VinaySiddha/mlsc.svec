@@ -18,6 +18,7 @@ export default function robots(): MetadataRoute.Robots {
           '/events/',
           '/domains/',
           '/blog/',
+          '/docs/',
           '/schedule/',
           '/apply/',
           '/projects/',

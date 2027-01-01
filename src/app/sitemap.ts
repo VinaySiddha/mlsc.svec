@@ -1,6 +1,7 @@
 import type { MetadataRoute } from 'next';
 import { blogPosts } from '@/lib/blog-posts';
 import { courses } from '@/lib/study-data';
+import { getAllDocsList } from '@/lib/docs';
 import { getEvents } from '@/lib/go-client';
 
 const BASE_URL = 'https://mlscsvec.com';
@@ -28,6 +29,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${BASE_URL}/events/`, lastModified: now, changeFrequency: 'daily', priority: 0.9 },
     { url: `${BASE_URL}/domains/`, lastModified: now, changeFrequency: 'weekly', priority: 0.9 },
     { url: `${BASE_URL}/blog/`, lastModified: now, changeFrequency: 'weekly', priority: 0.9 },
+    { url: `${BASE_URL}/docs/`, lastModified: now, changeFrequency: 'weekly', priority: 0.9 },
     { url: `${BASE_URL}/schedule/`, lastModified: now, changeFrequency: 'weekly', priority: 0.85 },
     { url: `${BASE_URL}/apply/`, lastModified: now, changeFrequency: 'weekly', priority: 0.85 },
     { url: `${BASE_URL}/contact/`, lastModified: now, changeFrequency: 'monthly', priority: 0.8 },
@@ -66,6 +68,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.65,
   }));
 
+  const docsRoutes: MetadataRoute.Sitemap = getAllDocsList().map((doc) => {
+    const parsed = doc.publishedAt ? new Date(doc.publishedAt) : now;
+    return {
+      url: `${BASE_URL}${doc.path}/`,
+      lastModified: Number.isNaN(parsed.getTime()) ? now : parsed,
+      changeFrequency: 'monthly',
+      priority: 0.75,
+    };
+  });
+
   let eventRoutes: MetadataRoute.Sitemap = ['static-1', 'static-2', 'static-3', 'static-4'].map((id) => ({
     url: `${BASE_URL}/events/${id}/`,
     lastModified: now,
@@ -93,5 +105,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // Keep static event routes if the Go API is temporarily unreachable during build.
   }
 
-  return [...staticRoutes, ...domainRoutes, ...blogRoutes, ...studyRoutes, ...eventRoutes];
+  return [...staticRoutes, ...domainRoutes, ...blogRoutes, ...studyRoutes, ...docsRoutes, ...eventRoutes];
 }

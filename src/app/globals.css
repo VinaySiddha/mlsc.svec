@@ -348,3 +348,64 @@
   background: rgba(255, 255, 255, 0.22);
 }
 
+/* =========================================================
+   DOCS PORTAL (/docs) DESIGN SYSTEM
+========================================================= */
+
+.docs-grid-bg {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.028) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.028) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+.docs-aurora {
+  background:
+    radial-gradient(60% 45% at 15% 0%, rgba(66, 133, 244, 0.16) 0%, transparent 70%),
+    radial-gradient(45% 40% at 85% 5%, rgba(52, 168, 83, 0.1) 0%, transparent 70%),
+    radial-gradient(40% 35% at 50% 0%, rgba(124, 58, 237, 0.09) 0%, transparent 70%);
+}
+
+@keyframes docEnter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-doc-enter {
+  animation: docEnter 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.custom-scrollbar::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.14);
+  border-radius: 9999px;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: rgba(66, 133, 244, 0.45);
+}
+
+.docs-prose strong {
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.docs-prose table tbody td {
+  font-family: inherit;
+}
+
+.docs-prose code:not(pre code) {
+  font-variant-ligatures: none;
+}
+
