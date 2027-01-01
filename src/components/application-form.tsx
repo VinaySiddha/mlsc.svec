@@ -19,7 +19,7 @@ import {
   Palette
 } from "lucide-react";
 
-import { submitApplication } from "@/app/actions";
+import { submitApplication } from "@/lib/go-client";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { logClientError } from "@/lib/error-logger";

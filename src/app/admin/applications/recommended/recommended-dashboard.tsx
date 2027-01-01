@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { logClientError } from "@/lib/error-logger";
 import { useAuth } from "@/lib/auth-context";
-import { bulkProcessList } from "@/app/actions/application-actions";
+import { bulkProcessList } from "@/lib/go-client/applications";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import Link from "next/link";
 import { Award, Bot, ExternalLink, Sparkles, Star, UserCheck } from "lucide-react";

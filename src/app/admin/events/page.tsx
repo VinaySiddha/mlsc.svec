@@ -11,7 +11,7 @@ import {
   ExternalLink,
   Sparkles,
 } from 'lucide-react';
-import { getEventsWithStats } from '@/app/actions/admin-hub-actions';
+import { getEventsWithStats } from '@/lib/go-client/admin-hub';
 import { EventsTable } from '@/components/events-table';
 import { Button } from '@/components/ui/button';
 

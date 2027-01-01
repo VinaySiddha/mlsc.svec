@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { getEvents } from "@/app/actions";
+import { getEvents } from "@/lib/go-client";
 import { ScrollReveal } from "@/components/motion/scroll-reveal";
 import { Sparkles } from "lucide-react";
 import { InteractiveCalendar } from "@/components/interactive-calendar";

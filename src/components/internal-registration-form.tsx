@@ -13,7 +13,7 @@ import {
   UserPlus
 } from "lucide-react";
 
-import { internalRegister } from "@/app/actions";
+import { internalRegister } from "@/lib/go-client";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { logClientError } from "@/lib/error-logger";

@@ -24,7 +24,7 @@ import {
   Zap,
   Layers
 } from 'lucide-react';
-import { bulkUpdateStatus, exportHiredToCsv, exportRegisteredExcelToCsv, getApplications, syncReviewedApplicationsAction } from '@/app/actions';
+import { bulkUpdateStatus, exportHiredToCsv, exportRegisteredExcelToCsv, getApplications, syncReviewedApplicationsAction } from '@/lib/go-client';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { jsPDF } from 'jspdf';
@@ -664,15 +664,15 @@ export function AdminFilters({
   const showPdfButtonsForAdmin = userRole === 'admin' || userRole === 'super_admin';
   const showPdfButtonsForPanel = userRole === 'panel' || userRole === 'common_panel' || userRole === 'view_only';
 
-  const safeCounts: FilterCounts = filterCounts || {
-    total: totalApplications || 0,
-    attended: 0,
-    manualSelected: 0,
-    aiRecommended: 0,
-    statuses: {},
-    years: {},
-    branches: {},
-    domains: {},
+  const safeCounts: FilterCounts = {
+    total: filterCounts?.total ?? totalApplications ?? 0,
+    attended: filterCounts?.attended ?? 0,
+    manualSelected: filterCounts?.manualSelected ?? 0,
+    aiRecommended: filterCounts?.aiRecommended ?? 0,
+    statuses: filterCounts?.statuses || {},
+    years: filterCounts?.years || {},
+    branches: filterCounts?.branches || {},
+    domains: filterCounts?.domains || {},
   };
 
   return (

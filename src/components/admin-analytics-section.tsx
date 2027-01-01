@@ -1,5 +1,5 @@
 
-import { getAnalyticsData } from "@/app/actions";
+import { getAnalyticsData } from "@/lib/go-client";
 import { AdminDashboardAnalytics } from "@/components/admin-dashboard-analytics";
 
 export async function AdminAnalyticsSection({ panelDomain }: { panelDomain?: string }) {

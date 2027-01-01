@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { getTeamMembers, getGlobalSettings } from "@/app/actions";
+import { getTeamMembers, getGlobalSettings } from "@/lib/go-client";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { ScrollReveal } from "@/components/motion/scroll-reveal";
@@ -73,11 +73,35 @@ const renderTeamSection = (teams: TeamCategory[], title: string, description: st
     );
 };
 
-export default async function TeamPage() {
-    const { membersByCategory, error } = await getTeamMembers();
+export default async function TeamPage({
+    searchParams,
+}: {
+    searchParams: Promise<{ chapter?: string }>;
+}) {
+    const resolved = await searchParams;
     const { settings } = await getGlobalSettings();
-    const activeChapter = settings?.activeChapter || '3.0';
-    const isHiringOpen = settings?.chapters?.[activeChapter]?.isHiringOpen || false;
+    const activeChapter = settings?.activeChapter || '4.0';
+    const chaptersMap: Record<string, any> = settings?.chapters || {
+        '3.0': { isHiringOpen: false, isTeamVisible: true },
+        '4.0': { isHiringOpen: false, isTeamVisible: true },
+    };
+    const visibleChapters = Object.keys(chaptersMap)
+        .filter((ch) => chaptersMap[ch]?.isTeamVisible !== false)
+        .sort()
+        .reverse();
+
+    const selectedChapter =
+        resolved?.chapter && visibleChapters.includes(resolved.chapter)
+            ? resolved.chapter
+            : visibleChapters.includes(activeChapter)
+            ? activeChapter
+            : visibleChapters[0] || activeChapter;
+
+    const isSelectedVisible = chaptersMap[selectedChapter]?.isTeamVisible !== false;
+    const { membersByCategory, error } = isSelectedVisible
+        ? await getTeamMembers(selectedChapter)
+        : { membersByCategory: [], error: undefined };
+    const isHiringOpen = chaptersMap[activeChapter]?.isHiringOpen || false;
 
     if (error || !membersByCategory) {
         return (
@@ -118,6 +142,27 @@ export default async function TeamPage() {
                             <p className="mt-8 text-white/40 text-lg font-medium max-w-xl leading-relaxed">
                                 A dedicated group of leaders, developers, designers, and storytellers — building the most active tech community at SVEC.
                             </p>
+                            {visibleChapters.length > 0 && (
+                                <div className="mt-10 flex flex-wrap items-center gap-2.5">
+                                    {visibleChapters.map((ch) => {
+                                        const isCurrent = ch === selectedChapter;
+                                        return (
+                                            <Link
+                                                key={ch}
+                                                href={`/team?chapter=${encodeURIComponent(ch)}`}
+                                                className={`px-4 py-2 rounded-full text-xs font-bold uppercase tracking-widest border transition-all ${
+                                                    isCurrent
+                                                        ? 'bg-[#4285F4] border-[#4285F4] text-white'
+                                                        : 'bg-white/[0.03] border-white/10 text-white/55 hover:text-white hover:border-white/25'
+                                                }`}
+                                            >
+                                                Chapter {ch}
+                                                {ch === activeChapter ? ' · Active' : ''}
+                                            </Link>
+                                        );
+                                    })}
+                                </div>
+                            )}
                         </ScrollReveal>
                     </div>
                 </section>

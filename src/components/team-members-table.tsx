@@ -8,7 +8,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Input } from "@/components/ui/input";
 import { useState, useMemo } from "react";
 import { useToast } from "@/hooks/use-toast";
-import { deleteTeamMember, resendInvitation, sendProfileEditLink, bulkResendInvitations, bulkSendProfileEditLinks } from "@/app/actions";
+import { deleteTeamMember, resendInvitation, sendProfileEditLink, bulkResendInvitations, bulkSendProfileEditLinks } from "@/lib/go-client";
 import { useRouter } from "next/navigation";
 import { Image } from "@/components/image";
 import { Badge } from "./ui/badge";

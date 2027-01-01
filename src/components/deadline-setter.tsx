@@ -14,7 +14,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './ui/card';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from './ui/form';
-import { setDeadline } from '@/app/actions';
+import { setDeadline } from '@/lib/go-client';
 import { useToast } from '@/hooks/use-toast';
 
 const deadlineSchema = z.object({

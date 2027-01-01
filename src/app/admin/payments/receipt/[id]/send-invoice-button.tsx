@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { Mail, Loader2, Check } from 'lucide-react';
-import { resendDonationInvoiceAction } from '@/app/actions/cashfree-actions';
+import { resendDonationInvoiceAction } from '@/lib/go-client/payments';
 
 interface SendInvoiceButtonProps {
   donationId: string;

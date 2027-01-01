@@ -18,7 +18,7 @@ import { Badge } from '@/components/ui/badge';
 import { Image } from '@/components/image';
 import { cn } from '@/lib/utils';
 import { BentoPagination, usePagination } from '@/components/ui/bento-pagination';
-import type { ProfileActivityResult, ProfileEventItem } from '@/app/actions/profile-actions';
+import type { ProfileActivityResult, ProfileEventItem } from '@/lib/go-client/profile';
 
 interface ProfileEventShowcaseProps {
   activity: ProfileActivityResult;

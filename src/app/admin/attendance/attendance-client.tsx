@@ -13,7 +13,7 @@ import {
   Sparkles,
   Users2
 } from "lucide-react";
-import { updateAttendance } from "@/app/actions/application-actions";
+import { updateAttendance } from "@/lib/go-client/applications";
 import { useToast } from "@/hooks/use-toast";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";

@@ -1,0 +1,8 @@
+.env
+.env.*
+service-account*.json
+*.pem
+*.key
+.git
+README.md
+*_test.go

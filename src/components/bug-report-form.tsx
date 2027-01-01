@@ -5,7 +5,7 @@ import { Form, Field as FormischField, reset, useForm, setInput } from "@formisc
 import type { SubmitHandler } from "@formisch/react"
 import { toast } from "@/hooks/use-toast"
 import { useAuth } from "@/lib/auth-context"
-import { submitBugReportAction } from "@/app/actions/log-actions"
+import { submitBugReportAction } from "@/lib/go-client/operations"
 import * as v from "valibot"
 import { Mail, Image as ImageIcon, Upload, Trash2, X, Loader2 } from "lucide-react"
 import { storage } from "@/lib/firebase"

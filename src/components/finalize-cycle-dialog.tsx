@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { finalizeHiringCycle } from '@/app/actions';
+import { finalizeHiringCycle } from '@/lib/go-client';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,

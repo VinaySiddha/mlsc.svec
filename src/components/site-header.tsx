@@ -27,6 +27,7 @@ import {
     Heart,
     CreditCard,
     Mail,
+    ShieldCheck,
 } from 'lucide-react';
 import Link from 'next/link';
 import { UserNav } from '@/components/user-nav';
@@ -44,7 +45,6 @@ const navLinks = [
     { href: '/team', label: 'Team' },
     { href: '/events', label: 'Events' },
     { href: '/domains', label: 'Domains' },
-    { href: '/track', label: 'Track' },
     { href: '/docs', label: 'Docs' },
     { href: '/contributors', label: 'Contributors' },
     { href: '/study', label: 'Study' },
@@ -98,7 +98,7 @@ export function SiteHeader() {
 
     const tickerText = notifications.length > 0
         ? notifications.map(n => n.message).join('  •  ')
-        : 'MLSC Chapter 3.0  •  Join the future of innovation';
+        : 'MLSC Chapter 4.0  •  Join the future of innovation';
 
     const fullText = `${tickerText}  •  ${tickerText}  •  ${tickerText}  •  ${tickerText}`;
 
@@ -178,17 +178,6 @@ export function SiteHeader() {
                                 Domains
                                 <ChevronDown className={cn("h-3 w-3 transition-transform duration-300", domainsOpen ? "rotate-180" : "")} />
                             </button>
-
-                            {/* Track */}
-                            <Link
-                                href="/track"
-                                className={cn(
-                                    "transition-all duration-200 px-3 py-1.5 rounded-lg hover:text-white hover:bg-white/[0.06]",
-                                    isActive('/track') ? "bg-white/[0.08] text-white" : ""
-                                )}
-                            >
-                                Track
-                            </Link>
 
                             {/* More Dropdown */}
                             <DropdownMenu>
@@ -289,9 +278,16 @@ export function SiteHeader() {
                                     />
                                 </div>
                             )}
-                            <div className="hidden lg:flex items-center gap-3">
+                            <div className="hidden lg:flex items-center gap-2.5">
                                 {mounted && <LiveNotificationBell />}
                                 {mounted && <UserNav />}
+                                <Link
+                                    href="/login"
+                                    className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl border border-white/[0.12] bg-white/[0.04] hover:bg-white/[0.09] hover:border-white/25 text-[11px] font-bold uppercase tracking-wider text-white/80 hover:text-white transition-all whitespace-nowrap"
+                                >
+                                    <ShieldCheck className="h-3.5 w-3.5 text-[#4285F4]" />
+                                    <span>Admin</span>
+                                </Link>
                                 <InteractiveButton href="/apply" className="px-5 h-9 text-[11px] tracking-wider uppercase">
                                     Apply Now
                                 </InteractiveButton>
@@ -326,7 +322,16 @@ export function SiteHeader() {
                                                         </SheetClose>
                                                     ))}
                                                 </nav>
-                                                <div className="mt-4">
+                                                <div className="mt-4 flex flex-col gap-3">
+                                                    <SheetClose asChild>
+                                                        <Link
+                                                            href="/login"
+                                                            className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/[0.05] hover:bg-white/10 px-6 py-3.5 text-sm font-bold uppercase tracking-wider text-white transition-colors w-full"
+                                                        >
+                                                            <ShieldCheck className="h-4 w-4 text-[#4285F4]" />
+                                                            Admin Login
+                                                        </Link>
+                                                    </SheetClose>
                                                     <SheetClose asChild>
                                                         <InteractiveButton href="/apply" className="text-base px-6 py-3.5 w-full justify-center">
                                                             Apply Now
@@ -428,7 +433,7 @@ export function SiteHeader() {
                                     <div className="absolute inset-0 bg-black/50" />
                                     <div className="absolute inset-0 flex flex-col justify-end p-4">
                                         <div className="text-[9px] font-black tracking-[0.2em] text-[#4285F4] uppercase mb-1">Join MLSC</div>
-                                        <div className="text-xs font-black text-white leading-tight uppercase tracking-wider">Chapter 3.0 Recruitments</div>
+                                        <div className="text-xs font-black text-white leading-tight uppercase tracking-wider">Chapter 4.0 Recruitments</div>
                                     </div>
                                 </div>
                                 <p className="text-[10px] text-white/30 leading-relaxed normal-case tracking-normal font-normal">

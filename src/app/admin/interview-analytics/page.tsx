@@ -1,4 +1,4 @@
-import { getInterviewAnalyticsData } from "@/app/actions";
+import { getInterviewAnalyticsData } from "@/lib/go-client";
 import { AdminDashboardAnalytics } from "@/components/admin-dashboard-analytics";
 import { MLSCLogo } from "@/components/icons";
 import { Button } from "@/components/ui/button";

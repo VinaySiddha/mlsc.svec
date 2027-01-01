@@ -1,4 +1,4 @@
-import { getApplications } from "@/app/actions/application-actions";
+import { getApplications } from "@/lib/go-client/applications";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { AttendanceClient } from "./attendance-client";

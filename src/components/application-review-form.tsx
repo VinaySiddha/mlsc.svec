@@ -6,7 +6,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { Award, Bot, Eye, Sparkles, Star, UserCheck } from "lucide-react";
 
-import { saveApplicationReview } from "@/app/actions";
+import { saveApplicationReview } from "@/lib/go-client";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/lib/auth-context";
 import {

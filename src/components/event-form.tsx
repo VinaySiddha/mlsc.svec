@@ -29,7 +29,7 @@ import {
   X,
 } from "lucide-react";
 
-import { createEvent, updateEvent } from "@/app/actions";
+import { createEvent, updateEvent } from "@/lib/go-client";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { logClientError } from "@/lib/error-logger";

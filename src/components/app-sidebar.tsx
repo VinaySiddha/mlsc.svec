@@ -184,7 +184,8 @@ export function AppSidebar({
           url: "/admin/operations",
           icon: Activity,
           items: [
-            { title: "System Activity", url: "/admin/operations/activity", icon: ScrollText },
+            { title: "All Logs (Classified)", url: "/admin/operations/logs", icon: ScrollText },
+            { title: "System Activity", url: "/admin/operations/activity", icon: Activity },
             { title: "Error Reports", url: "/admin/operations/errors", icon: AlertTriangle },
             { title: "Bug Feedback", url: "/admin/operations/bugs", icon: Bug },
             { title: "Community Flags", url: "/admin/operations/moderation", icon: Flag },
@@ -193,6 +194,11 @@ export function AppSidebar({
             { title: "PR Merge Requests", url: "/admin/operations/pull-requests", icon: GitPullRequest },
             { title: "ATS Payments", url: "/admin/operations/ats-payments", icon: CreditCard },
           ],
+        },
+        {
+          title: "Global Settings",
+          url: "/admin/hiring-settings",
+          icon: SlidersHorizontal,
         },
         {
           title: "Platform Tools",

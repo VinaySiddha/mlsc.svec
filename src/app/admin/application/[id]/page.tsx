@@ -1,4 +1,4 @@
-import { getApplicationById } from "@/app/actions";
+import { getApplicationById } from "@/lib/go-client";
 import { notFound } from "next/navigation";
 import { headers } from "next/headers";
 import type { Metadata, ResolvingMetadata } from 'next';
