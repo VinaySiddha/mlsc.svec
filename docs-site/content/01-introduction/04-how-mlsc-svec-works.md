@@ -5,55 +5,53 @@ author:
   name: 'MLSC SVEC Core Team'
   picture: 'https://mlscsvec.com/favicon.ico'
 slug: '04-how-mlsc-svec-works'
-description: 'Operating rhythms, annual lifecycle, sprint cycles, and cross-team workflows.'
-publishedAt: '2026-09-01T00:00:00.000Z'
+description: 'Annual operating rhythm, chapter-based lifecycle, team onboarding pipeline, and platform communication channels.'
+publishedAt: '2027-01-01T00:00:00.000Z'
 ---
 
 # How MLSC SVEC Works
 
-MLSC SVEC functions through structured operating cycles, transparent digital workflows, and proactive communication.
+MLSC SVEC runs on a **chapter-based operating model** (currently **Chapter 4.0**), supported by automated digital workflows across our Next.js 16 + Go 1.23 platform.
 
 ---
 
-## 1. The Annual Operating Cycle
+## 1. Annual Operating Cycle
 
-```text
-[JUL - AUG] ──────> [SEP - OCT] ──────> [NOV - JAN] ──────> [FEB - APR] ──────> [MAY - JUN]
-Core Council        Recruitment         Flagship           Annual              Handover &
-Planning &          Drive &             Bootcamps &        Hackathon &         Knowledge
-Syllabus Design     Onboarding          Study Sprints      Tech Fest           Archiving
+```mermaid
+flowchart LR
+    A["Jul – Aug<br/>Chapter Planning &<br/>Docs Audit"] --> B["Sep – Oct<br/>Recruitment Drive &<br/>Bulk Onboarding"]
+    B --> C["Nov – Jan<br/>Workshops, Bootcamps &<br/>Study Sprints"]
+    C --> D["Feb – Apr<br/>Flagship Hackathons &<br/>Tech Fest"]
+    D --> E["May – Jun<br/>Handover, Secret Rotation &<br/>Chapter Archive"]
 ```
 
-1. **July – August (Strategic Planning):**
-   - Review platform systems, update `docs.mlscsvec.com`, prepare domain curricula, and define the semester calendar.
-2. **September – October (Recruitment & Onboarding):**
-   - Launch public recruitment portal (`/apply`), conduct evaluation rounds, and onboard new core volunteers.
-3. **November – January (Hands-on Bootcamps & Study Sprints):**
-   - Intensive technical series (Full-Stack development, Cloud Fundamentals, GenAI pipelines, DSA Leaderboard Sprints).
-4. **February – April (Flagship Hackathons & Competitions):**
-   - Large-scale multi-day hackathons, competitive programming contests, and project exhibitions.
-5. **May – June (Leadership Succession & Documentation Handover):**
-   - Rigorous audit of infrastructure, credential handover, and publishing updated institutional documentation.
+1. **Chapter Planning:** Leads configure the new chapter in **Global Settings** (`/admin/hiring-settings`), toggle `isHiringOpen` / `isTeamVisible`, update domain roadmaps, and refresh `docs.mlscsvec.com`.
+2. **Recruitment & Onboarding:** Applicants submit at `/apply/`, panels score candidates in `/admin/applications/`, and selected members are bulk-imported via CSV on `/admin/team/` to receive **personalized onboarding links** (`/onboard/[token]`) and **shareable Digital IDs** (`/id/[id]`).
+3. **Execution & Learning Sprints:** Events are published through `/admin/events/` (with Registrations Hub + Excel exports + automated reminders & feedback emails), alongside blog articles and study tracks.
+4. **Flagship Events:** Hackathons, workshops, and showcases with Cashfree online checkout or manual UPI verification.
+5. **Handover & Continuity:** Historical chapter data (e.g. Chapter `3.0` teams and applications) stays preserved and browsable via the **Chapter Switcher**, while credentials rotate cleanly for incoming leads.
 
 ---
 
-## 2. Weekly & Monthly Rhythms
+## 2. How Our Digital Platform Connects Every Workflow
 
-- **Weekly Syncs (Sundays, 8:00 PM):**
-  - 30-minute high-efficiency virtual standup across Domain Leads. Reviewing active blockers, feature PRs, and upcoming event milestones.
-- **Bi-Weekly Code Review & Deployments:**
-  - Merging vetted feature branches into `Dev` and staging deployments for `mlscsvec.com`.
-- **Monthly Community Townhalls:**
-  - Live technical sessions, leaderboard recognitions, and project demonstrations by student builders.
+| Workflow | Public Surface | Admin / System Surface |
+|---|---|---|
+| **Live Announcements** | Top ticker bar (default: *MLSC Chapter 4.0*) | `/admin/notifications` (real-time override) |
+| **Events & Check-In** | `/events/`, `/events/[id]/`, `/schedule/` | `/admin/events/`, `/admin/events/registrations/` (2-sheet `.xlsx` export) |
+| **Recruitment** | `/apply/` (auto-gated by chapter `isHiringOpen`) | `/admin/applications/`, `/admin/attendance/`, `/admin/hiring-settings/` |
+| **Teams & Digital IDs** | `/team/?chapter=4.0`, `/onboard/[token]`, `/id/[id]` | `/admin/team/` (Bulk CSV Import + onboarding email dispatch) |
+| **Observability** | `/status/`, `/issue-tracker/` | `/admin/operations/logs` (**Unified Classified Logs** across 7 collections) |
+| **Emails** | Branded **`MLSC SVEC`** (`Google Sans` HTML) | Triggered automatically by Go SMTP mailer on login, registration, onboarding, status & payment events |
 
 ---
 
-## 3. Communication & Operating Channels
+## 3. Official Operating Channels
 
-| Purpose | Official Channel | Access Policy |
-| :--- | :--- | :--- |
-| **Official Announcements** | WhatsApp Official Community & Telegram Broadcast | Read-only broadcast by Admins |
-| **Technical Discussions & Help** | Discord Server (`#general`, `#dsa-help`, `#dev-talk`) | Public to all verified members |
-| **Internal Team Collaboration** | Discord Private Category & Internal Workspaces | Role-restricted to Leads & Volunteers |
-| **Code & Infrastructure** | GitHub (`github.com/MLSC-SVEC`) | Public repositories + Private core teams |
-| **Single Source of Truth Docs** | [https://docs.mlscsvec.com](https://docs.mlscsvec.com) | Publicly accessible to the world |
+| Purpose | Channel | Access Policy |
+|---|---|---|
+| **Official Announcements** | Website ticker + WhatsApp Official Community | Broadcast by Admins |
+| **Member & Community Collaboration** | Club community hub (`/community/`), WhatsApp & social channels | Verified members & campus students |
+| **Code, Issues & PRs** | GitHub (`mlsc.svec` monorepo) | Core contributors & leads |
+| **Production Operations** | `https://mlscsvec.com/admin/` (Role-gated) | Authorized RBAC roles only |
+| **Single Source of Truth Docs** | [https://docs.mlscsvec.com](https://docs.mlscsvec.com) | Publicly accessible |

@@ -68,7 +68,7 @@ const CATEGORY_MAP: Record<string, { title: string; number: string; icon: string
     title: "Technical Systems",
     number: "07",
     icon: "Code2",
-    description: "Next.js architecture, Firestore schemas, APIs, CI/CD, and troubleshooting.",
+    description: "Next.js 16 + Go 1.23 architecture, 126+ REST APIs, 25 Firestore collections, App Hosting CI/CD, and 2027 review.",
   },
   "08-projects": {
     title: "Projects & Architecture",

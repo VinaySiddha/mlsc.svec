@@ -74,7 +74,8 @@ MLSC SVEC Documentation
 │   ├── [07-deployment-and-ci-cd.md](07-technical-documentation/07-deployment-and-ci-cd.md)
 │   ├── [08-domains-dns-and-infrastructure.md](07-technical-documentation/08-domains-dns-and-infrastructure.md)
 │   ├── [09-monitoring-and-troubleshooting.md](07-technical-documentation/09-monitoring-and-troubleshooting.md)
-│   └── [10-technical-faqs.md](07-technical-documentation/10-technical-faqs.md)
+│   ├── [10-technical-faqs.md](07-technical-documentation/10-technical-faqs.md)
+│   └── [11-technical-review-2027.md](07-technical-documentation/11-technical-review-2027.md)
 │
 ├── 08. Projects
 │   ├── [01-project-portfolio-overview.md](08-projects/01-project-portfolio-overview.md)

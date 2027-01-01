@@ -6,7 +6,7 @@ author:
   picture: 'https://mlscsvec.com/favicon.ico'
 slug: '07-event-faqs'
 description: 'Frequently asked questions regarding registrations, refunds, spot entries, and certificates.'
-publishedAt: '2026-09-01T00:00:00.000Z'
+publishedAt: '2027-01-01T00:00:00.000Z'
 ---
 
 # Event FAQs
@@ -29,4 +29,4 @@ publishedAt: '2026-09-01T00:00:00.000Z'
 ---
 
 ### Q: What should I do if my payment succeeded but the registration failed?
-**A:** Raise a ticket immediately via the floating bug/ticket widget on `mlscsvec.com` or email support at `support@mlscsvec.com` with your Razorpay payment transaction ID. Our payment admin will reconcile and verify your ticket within 2 hours.
+**A:** Raise a ticket immediately via the issue tracker (`/issue-tracker/`) on `mlscsvec.com` with your **Cashfree order ID or UPI UTR**. Payment admins verify and approve reconciled entries inside `/admin/payments` (with automatic confirmation email).

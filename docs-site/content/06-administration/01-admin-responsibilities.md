@@ -5,21 +5,30 @@ author:
   name: 'MLSC SVEC Core Team'
   picture: 'https://mlscsvec.com/favicon.ico'
 slug: '01-admin-responsibilities'
-description: 'Ethical conduct, abuse prevention, impartiality, and legal compliance for club administrators.'
-publishedAt: '2026-09-01T00:00:00.000Z'
+description: 'Ethical obligations, confidentiality, audit accountability, and operational discipline for MLSC SVEC administrators.'
+publishedAt: '2027-01-01T00:00:00.000Z'
 ---
 
 # Admin Responsibilities & Ethical Code
 
-Portal and system administrators are the custodians of MLSC SVEC's digital infrastructure, member data, and community trust.
+Administrators are the custodians of MLSC SVEC's digital platform, student data, finances, and community trust.
 
 ---
 
 ## 1. Core Administrative Obligations
 
-Admins must:
-- **Legitimate Use Only:** Use elevated access strictly for authorized, official club operations. Personal curiosity, data scraping, or unauthorized modifications are grounds for immediate expulsion.
-- **Maintain Absolute Impartiality:** Evaluate volunteer applicants, hackathon submissions, and community disputes purely on documented merit and evidence, without bias or favoritism.
-- **Protect Confidentiality:** Safeguard student phone numbers, email addresses, payment records, and interview notes from unauthorized third-party disclosure.
-- **Ensure Operational Accuracy:** Double-check all live database mutations, bulk email dispatches, and public announcements before execution.
-- **Maintain Living Documentation:** Log every infrastructure modification, environment variable change, or DNS update directly on `docs.mlscsvec.com`.
+1. **Legitimate Operational Use Only:** Elevated privileges across `/admin/`, Firebase `mlsc-30`, and Secret Manager exist strictly for authorized club operations.
+2. **Impartiality & Merit:** Evaluate applicants, hackathon teams, PR submissions, and moderation reports purely on documented evidence.
+3. **Strict Confidentiality & PII Protection:** Never share student emails, phone numbers, roll numbers, payment UTRs, or interview scores outside authorized club channels.
+4. **Verify Before Mutating:** Double-check the **Active Chapter** (`3.0` vs `4.0`) in the sidebar switcher before running bulk status updates, team imports, or mass email dispatches.
+5. **Audit via Unified Logs:** Review `/admin/operations/logs` regularly for `error`, `auth`, and `payments` anomalies. Every sensitive action is traceable.
+6. **Keep SSoT Updated:** Document any architectural change, new route, schema field, or env variable on `docs.mlscsvec.com` before closing the task.
+
+---
+
+## 2. Prohibited Actions
+
+- Sharing personal login credentials, `session` cookies, or `localStorage.mlsc_admin_token`.
+- Storing secrets, `.env` files, or `service-account.json` in public repos, chats, or unencrypted cloud drives.
+- Editing production `JWT_SECRET` as a plain-text override in Firebase Console UI instead of Secret Manager.
+- Issuing refunds or deleting event/application records without recording context.

@@ -1,43 +1,40 @@
 ---
-title: 'Data Privacy & Compliance'
+title: 'Data Privacy & Security Compliance'
 status: 'published'
 author:
   name: 'MLSC SVEC Core Team'
   picture: 'https://mlscsvec.com/favicon.ico'
 slug: '05-data-privacy-and-compliance'
-description: 'Handling Personally Identifiable Information (PII), student records, and compliance requirements.'
-publishedAt: '2026-09-01T00:00:00.000Z'
+description: 'PII protection rules, payment/token privacy controls, SSRF/XSS mitigations, and data retention guidelines.'
+publishedAt: '2027-01-01T00:00:00.000Z'
 ---
 
-# Data Privacy & Compliance
+# Data Privacy & Security Compliance
 
-MLSC SVEC respects the privacy rights of all students, participants, and faculty. Protecting Personally Identifiable Information (PII) is a fundamental administrative duty.
-
----
-
-## 1. Classification of Member Data
-
-```text
-┌────────────────────────────────────────────────────────────────────────┐
-│                          DATA CLASSIFICATION                           │
-├───────────────┬───────────────────────────────┬────────────────────────┤
-│ Level         │ Data Types Included           │ Access Controls        │
-├───────────────┼───────────────────────────────┼────────────────────────┤
-│ Public        │ Name, branch, public GitHub,  │ Accessible to verified │
-│               │ earned certificates, rank     │ logged-in users        │
-├───────────────┼───────────────────────────────┼────────────────────────┤
-│ Restricted    │ Email address, phone number,  │ Restricted to Core     │
-│               │ roll number, attendance logs  │ Portal Administrators  │
-├───────────────┼───────────────────────────────┼────────────────────────┤
-│ Confidential  │ Payment transaction details,  │ Restricted to Super    │
-│               │ interview feedback, audit logs│ Admins & Lead Council  │
-└───────────────┴───────────────────────────────┴────────────────────────┘
-```
+MLSC SVEC collects student PII (names, emails, phone numbers, roll numbers, branches, payment records, resumes). Every technical and administrative workflow follows strict **data minimization and least-privilege** safeguards.
 
 ---
 
-## 2. Privacy Guidelines
+## 1. Implemented Technical Privacy Controls
 
-- **No Data Selling or Sharing:** Student data is never sold, leased, or provided to commercial third parties, recruiters, or external agencies without explicit, informed student consent.
-- **Export Controls:** Bulk user exports (`/api/admin/export-users`) must only be triggered for legitimate reporting to the college management or issuing certificates.
-- **Secure Storage:** All sensitive environment variables, service accounts, and API tokens are encrypted in production secret stores and never checked into source control.
+| Control Area | Safeguard Implemented |
+|---|---|
+| **Payment PII (`GET /v1/payments/mlsc`)** | Secured behind `r.Auth`; non-admin callers can only read records matching their own verified email. |
+| **Team Onboarding Tokens** | `onboardingToken` fields are stripped from public `GET /v1/team` responses in Go. |
+| **Application Tracking (`/v1/applications/track/{id}`)** | Returns only safe public status fields (never internal panel scores, reviewer notes, or other applicants' data). |
+| **Image Proxy (`/api/image`)** | HTTPS-only domain allowlist, blocks `localhost`/RFC1918/metadata IPs, re-validates after redirects, 10 MB size limit, 120 req/min/IP rate limit. |
+| **Email Templates (`templates.go`)** | All dynamic values HTML-escaped; CTA URLs checked by `isSafeURL()`; CRLF headers stripped before SMTP send. |
+| **Spreadsheet Exports (`.xlsx` / `.csv`)** | Cell values prefixed/neutralized against formula injection (`=`, `+`, `-`, `@`, `\t`, `\r`). |
+| **Cashfree Webhooks** | Constant-time `HMAC-SHA256(timestamp + rawBody, secret)` signature check via `hmac.Equal`. |
+| **Docker & Git Hygiene** | `.dockerignore` blocks `.env*`, `service-account*.json`, `*.pem`, `*.key`; Go runs as `nonroot` in distroless Debian 12. |
+| **HTTP Security Headers (`next.config.mjs`)** | `HSTS` (preload), `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy`, `Permissions-Policy`. |
+| **Auth Diagnostics** | `slog.Warn("auth_rejected", ...)` and `[proxy]` logs record only failure codes — never raw JWTs or secrets. |
+
+---
+
+## 2. Admin Handling Rules
+
+- **Exported Sheets:** Delete downloaded registrant/applicant `.xlsx` or `.csv` files from personal laptops once check-in or reporting finishes.
+- **No PII in Public Channels:** Never post spreadsheets, phone numbers, or UTR receipts in public WhatsApp groups or GitHub issues.
+- **Data Deletion Requests:** Verified removal requests are executed by a `super_admin` in Firestore and documented in internal ops records.
+- **Recommended Hardening (Tracked in 2027 Review):** Commit & audit deny-by-default `firestore.rules` and `storage.rules` (currently absent from repo root) and add IP rate limiting on public Go write endpoints.
