@@ -113,8 +113,13 @@ export async function goFetch<T>(
 
   if (typeof window === 'undefined') {
     const sessionToken = await getCookieValue('session');
-    if (sessionToken && !headers.has('Cookie')) {
-      headers.set('Cookie', `session=${sessionToken}`);
+    if (sessionToken) {
+      if (!headers.has('Authorization')) {
+        headers.set('Authorization', `Bearer ${sessionToken}`);
+      }
+      if (!headers.has('Cookie')) {
+        headers.set('Cookie', `session=${sessionToken}`);
+      }
     }
   } else {
     const bearer = await resolveBrowserBearerToken();
