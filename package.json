@@ -7,10 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "typecheck": "tsc --noEmit",
-    "docs:dev": "npm --prefix docs-site run dev",
-    "docs:build": "npm --prefix docs-site run build",
-    "docs:start": "npm --prefix docs-site run start"
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1170.0",
