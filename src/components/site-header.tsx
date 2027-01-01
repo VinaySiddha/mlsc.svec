@@ -98,7 +98,7 @@ export function SiteHeader() {
 
     const tickerText = notifications.length > 0
         ? notifications.map(n => n.message).join('  •  ')
-        : 'MLSC Chapter 3.0  •  Join the future of innovation';
+        : 'MLSC Chapter 4.0  •  Join the future of innovation';
 
     const fullText = `${tickerText}  •  ${tickerText}  •  ${tickerText}  •  ${tickerText}`;
 
@@ -433,7 +433,7 @@ export function SiteHeader() {
                                     <div className="absolute inset-0 bg-black/50" />
                                     <div className="absolute inset-0 flex flex-col justify-end p-4">
                                         <div className="text-[9px] font-black tracking-[0.2em] text-[#4285F4] uppercase mb-1">Join MLSC</div>
-                                        <div className="text-xs font-black text-white leading-tight uppercase tracking-wider">Chapter 3.0 Recruitments</div>
+                                        <div className="text-xs font-black text-white leading-tight uppercase tracking-wider">Chapter 4.0 Recruitments</div>
                                     </div>
                                 </div>
                                 <p className="text-[10px] text-white/30 leading-relaxed normal-case tracking-normal font-normal">
