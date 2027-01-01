@@ -1,4 +1,4 @@
-import { getTeamMemberById } from "@/app/actions";
+import { getTeamMemberById } from "@/lib/go-client";
 import { DigitalIdCard } from "@/components/digital-id-card";
 import { MLSCLogo } from "@/components/icons";
 import { Button } from "@/components/ui/button";

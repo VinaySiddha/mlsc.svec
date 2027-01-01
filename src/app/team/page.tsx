@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { getTeamMembers, getGlobalSettings } from "@/app/actions";
+import { getTeamMembers, getGlobalSettings } from "@/lib/go-client";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { ScrollReveal } from "@/components/motion/scroll-reveal";

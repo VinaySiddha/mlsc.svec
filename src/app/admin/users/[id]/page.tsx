@@ -1,6 +1,6 @@
 import { headers } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
-import { getAdminUserProfile } from '@/app/actions/admin-hub-actions';
+import { getAdminUserProfile } from '@/lib/go-client/admin-hub';
 import { UserProfileClient } from '@/components/admin/user-profile-client';
 
 export const dynamic = 'force-dynamic';

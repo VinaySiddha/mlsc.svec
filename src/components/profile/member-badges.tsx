@@ -12,7 +12,7 @@ import {
   Users,
 } from 'lucide-react';
 import type { UserProfile } from '@/types/user';
-import type { ProfileActivityResult } from '@/app/actions/profile-actions';
+import type { ProfileActivityResult } from '@/lib/go-client/profile';
 import { computeProfileCompleteness } from './profile-utils';
 import { cn } from '@/lib/utils';
 

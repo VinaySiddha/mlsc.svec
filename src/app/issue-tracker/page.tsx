@@ -15,7 +15,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { BugReportForm } from '@/components/bug-report-form';
 import { useAuth } from '@/lib/auth-context';
-import { toggleBugUpvoteAction } from '@/app/actions/log-actions';
+import { toggleBugUpvoteAction } from '@/lib/go-client/operations';
 import { toast } from '@/hooks/use-toast';
 import Link from 'next/link';
 

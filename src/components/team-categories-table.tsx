@@ -18,7 +18,7 @@ import {
 } from "@/components/ui/alert-dialog"
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
-import { deleteTeamCategory } from "@/app/actions";
+import { deleteTeamCategory } from "@/lib/go-client";
 import { useRouter } from "next/navigation";
 import { Badge } from "./ui/badge";
 import { BentoPagination, usePagination } from "./ui/bento-pagination";

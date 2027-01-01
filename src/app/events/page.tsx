@@ -4,7 +4,7 @@ import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import NextImage from "next/image";
 import { format } from "date-fns";
-import { getEvents } from "@/app/actions";
+import { getEvents } from "@/lib/go-client";
 import { ScrollReveal } from "@/components/motion/scroll-reveal";
 import { StaggerContainer, StaggerItem } from "@/components/motion/stagger-container";
 import { Button } from "@/components/ui/button";

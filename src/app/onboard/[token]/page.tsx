@@ -2,7 +2,7 @@
 'use client'
 
 import { useState, useEffect, use } from "react";
-import { getTeamMemberByToken, completeOnboarding } from "@/app/actions";
+import { getTeamMemberByToken, completeOnboarding } from "@/lib/go-client";
 import { OnboardingForm } from "@/components/onboarding-form";
 import { MLSCLogo } from "@/components/icons";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";

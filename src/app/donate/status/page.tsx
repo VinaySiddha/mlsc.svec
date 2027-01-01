@@ -1,6 +1,6 @@
 import React from 'react';
 import Link from 'next/link';
-import { verifyCashfreeOrderAction } from '@/app/actions/cashfree-actions';
+import { verifyCashfreeOrderAction } from '@/lib/go-client/payments';
 import { Button } from '@/components/ui/button';
 import { CheckCircle2, XCircle, Clock, ArrowRight, Heart, Sparkles, Receipt } from 'lucide-react';
 

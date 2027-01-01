@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { headers, cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { ArrowLeft, BarChart3 } from 'lucide-react';
-import { getAnalyticsData, getApplications, getGlobalSettings } from '@/app/actions';
+import { getAnalyticsData, getApplications, getGlobalSettings } from '@/lib/go-client';
 import { AdminDashboardAnalytics } from '@/components/admin-dashboard-analytics';
 import { Button } from '@/components/ui/button';
 

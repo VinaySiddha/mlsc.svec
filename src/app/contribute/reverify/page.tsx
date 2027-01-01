@@ -8,7 +8,7 @@ import { Form, Field as FormischField, reset, useForm, setInput } from '@formisc
 import type { SubmitHandler } from '@formisch/react';
 import * as v from 'valibot';
 import { toast } from '@/hooks/use-toast';
-import { resubmitApplicationDetailsAction } from '@/app/actions/contributor-actions';
+import { resubmitApplicationDetailsAction } from '@/lib/go-client/operations';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import {

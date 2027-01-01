@@ -42,7 +42,7 @@ import {
 import { useToast } from '@/hooks/use-toast';
 import { assignUserRole, disableUser } from '@/lib/user-service';
 import { ROLES, ROLE_LABELS, type Role } from '@/lib/roles';
-import type { AdminUserDetailResult } from '@/app/actions/admin-hub-actions';
+import type { AdminUserDetailResult } from '@/lib/go-client/admin-hub';
 import { cn } from '@/lib/utils';
 import { BentoPagination, usePagination } from '@/components/ui/bento-pagination';
 

@@ -20,7 +20,7 @@ import {
   ExternalLink
 } from 'lucide-react';
 import Link from 'next/link';
-import { verifyMLSCPaymentAction } from '@/app/actions/mlsc-pay-actions';
+import { verifyMLSCPaymentAction } from '@/lib/go-client/payments';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 

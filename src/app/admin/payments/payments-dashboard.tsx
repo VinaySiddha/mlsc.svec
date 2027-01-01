@@ -52,7 +52,7 @@ import {
   DialogDescription,
   DialogFooter
 } from "@/components/ui/dialog";
-import { resendDonationInvoiceAction } from '@/app/actions/cashfree-actions';
+import { resendDonationInvoiceAction } from '@/lib/go-client/payments';
 import { db } from '@/lib/firebase';
 import { collection, getDocs, addDoc, deleteDoc, doc, query, orderBy } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
@@ -62,7 +62,7 @@ import {
   approveMLSCPaymentAction, 
   rejectMLSCPaymentAction,
   getMLSCPaymentsAction 
-} from '@/app/actions/mlsc-pay-actions';
+} from '@/lib/go-client/payments';
 
 interface PaymentsDashboardProps {
   initialDonations: any[];

@@ -8,7 +8,7 @@ import * as z from "zod";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 
-import { createTeamCategory, updateTeamCategory } from "@/app/actions";
+import { createTeamCategory, updateTeamCategory } from "@/lib/go-client";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { logClientError } from "@/lib/error-logger";

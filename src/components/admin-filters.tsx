@@ -24,7 +24,7 @@ import {
   Zap,
   Layers
 } from 'lucide-react';
-import { bulkUpdateStatus, exportHiredToCsv, exportRegisteredExcelToCsv, getApplications, syncReviewedApplicationsAction } from '@/app/actions';
+import { bulkUpdateStatus, exportHiredToCsv, exportRegisteredExcelToCsv, getApplications, syncReviewedApplicationsAction } from '@/lib/go-client';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { jsPDF } from 'jspdf';

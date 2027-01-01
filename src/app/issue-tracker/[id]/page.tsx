@@ -13,7 +13,7 @@ import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/lib/auth-context';
-import { toggleBugUpvoteAction, addBugReportCommentAction, reopenBugReportAction } from '@/app/actions/log-actions';
+import { toggleBugUpvoteAction, addBugReportCommentAction, reopenBugReportAction } from '@/lib/go-client/operations';
 import { toast } from '@/hooks/use-toast';
 import Link from 'next/link';
 

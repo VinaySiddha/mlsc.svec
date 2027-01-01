@@ -24,7 +24,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import { getCommandPaletteData, type CommandPaletteData } from '@/app/actions/admin-hub-actions';
+import { getCommandPaletteData, type CommandPaletteData } from '@/lib/go-client/admin-hub';
 
 interface CommandPaletteProps {
   open: boolean;

@@ -2,7 +2,7 @@
 
 import React, { useState, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { trackApplicationAction } from '@/app/actions/track-actions';
+import { trackApplicationAction } from '@/lib/go-client/content';
 import {
   Search, CheckCircle2, Clock, XCircle, Star, ArrowRight,
   Loader2, FileText, Zap, RefreshCw, Mail, User, Layers, Calendar,

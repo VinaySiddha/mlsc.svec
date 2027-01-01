@@ -31,7 +31,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { useToast } from '@/hooks/use-toast';
-import { deleteEvent } from '@/app/actions';
+import { deleteEvent } from '@/lib/go-client';
 import { ConfirmDeleteDialog } from '@/components/admin/confirm-delete-dialog';
 import { Image } from '@/components/image';
 import { cn } from '@/lib/utils';

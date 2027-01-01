@@ -1,6 +1,6 @@
 
 import type { Metadata } from "next";
-import { fetchAndCacheJobs } from "@/app/actions";
+import { fetchAndCacheJobs } from "@/lib/go-client";
 
 // Make this page dynamic to prevent build-time Firestore access errors
 export const dynamic = 'force-dynamic';

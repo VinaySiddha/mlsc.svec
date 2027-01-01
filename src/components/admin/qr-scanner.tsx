@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
-import { checkInRegistrantAction } from '@/app/actions';
+import { checkInRegistrantAction } from '@/lib/go-client';
 import { 
   Camera, 
   X, 

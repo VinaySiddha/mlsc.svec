@@ -30,9 +30,9 @@ import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { toast } from '@/hooks/use-toast';
-import { resolveBugReportAction } from '@/app/actions/log-actions';
-import { approveContributorAction, mergePullRequestAction, requestMoreDetailsAction } from '@/app/actions/contributor-actions';
-import { verifyAtsPaymentAction } from '@/app/actions/ats-actions';
+import { resolveBugReportAction } from '@/lib/go-client/operations';
+import { approveContributorAction, mergePullRequestAction, requestMoreDetailsAction } from '@/lib/go-client/operations';
+import { verifyAtsPaymentAction } from '@/lib/go-client/content';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { ConfirmDeleteDialog } from '@/components/admin/confirm-delete-dialog';
 

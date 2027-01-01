@@ -35,7 +35,7 @@ import {
   deleteApplicationAction, 
   updateApplicantDetailsAction,
   generateCandidateInsightsAction
-} from "@/app/actions/application-actions";
+} from "@/lib/go-client/applications";
 import { useToast } from "@/hooks/use-toast";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";

@@ -12,7 +12,7 @@ import { Separator } from '@/components/ui/separator';
 import { Loader2 } from 'lucide-react';
 import { GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
-import { adminGoogleLoginAction } from '@/app/actions/admin-auth-actions';
+import { adminGoogleLoginAction } from '@/lib/go-client/auth';
 
 export function LoginForm({
   className,

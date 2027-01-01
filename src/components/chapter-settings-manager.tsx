@@ -8,7 +8,7 @@ import {
   updateChapterSettingsAction, 
   setActiveChapterAction,
   createNewChapterAction 
-} from '@/app/actions';
+} from '@/lib/go-client';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';

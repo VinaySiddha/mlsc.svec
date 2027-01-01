@@ -23,7 +23,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Image } from '@/components/image';
 import { cn } from '@/lib/utils';
 import { BentoPagination, usePagination } from '@/components/ui/bento-pagination';
-import type { EventWithStats } from '@/app/actions/admin-hub-actions';
+import type { EventWithStats } from '@/lib/go-client/admin-hub';
 
 export function RegistrationsHubClient({ events }: { events: EventWithStats[] }) {
   const [search, setSearch] = useState('');

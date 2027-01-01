@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { ApplicationForm } from "@/components/application-form";
-import { getHiringStatus } from "@/app/actions";
+import { getHiringStatus } from "@/lib/go-client";
 import { Clock, ArrowLeft, Send, Sparkles, UserCheck, HelpCircle, Users } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";

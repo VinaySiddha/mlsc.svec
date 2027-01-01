@@ -19,7 +19,7 @@ import {
   Timestamp,
 } from 'firebase/firestore';
 import type { CommunityPost, Comment, CommunityReport } from '@/types/community';
-import { logActivityAction, logErrorAction } from './actions/log-actions';
+import { logActivityAction, logErrorAction } from '@/lib/go-client/operations';
 
 // --- Posts ---
 

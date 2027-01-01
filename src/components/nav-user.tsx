@@ -31,7 +31,7 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar";
-import { logoutAction } from "@/app/actions";
+import { logoutAction } from "@/lib/go-client";
 import { useToast } from "@/hooks/use-toast";
 import Link from "next/link";
 

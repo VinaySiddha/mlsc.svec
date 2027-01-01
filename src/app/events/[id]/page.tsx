@@ -1,7 +1,7 @@
 
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getEventById } from "@/app/actions";
+import { getEventById } from "@/lib/go-client";
 import { EventRegistrationForm } from "@/components/event-registration-form";
 import { Image } from "@/components/image";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
