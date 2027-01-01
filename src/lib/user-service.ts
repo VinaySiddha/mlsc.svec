@@ -6,6 +6,7 @@ import type { Role } from '@/lib/roles';
 import type { UserProfile } from '@/types/user';
 import { sendEmail } from '@/lib/email';
 import { welcomeEmailTemplate } from '@/lib/email-templates/welcome';
+import { goApiFetch, isGoApiEnabled } from '@/lib/go-api';
 
 export async function ensureUserProfile(uid: string, profile: {
   displayName: string;
@@ -102,6 +103,13 @@ export async function updateUserProfile(uid: string, data: {
 }
 
 export async function getAllUsers(): Promise<{ users: UserProfile[]; error?: string }> {
+  if (isGoApiEnabled()) {
+    const goRes = await goApiFetch<{ users: UserProfile[] }>('/v1/admin/users');
+    if (goRes.ok) {
+      return { users: goRes.data.users || [] };
+    }
+    console.warn('[getAllUsers] Go API unavailable, falling back to Firestore:', goRes.error);
+  }
   try {
     const q = query(collection(db, 'users'), orderBy('createdAt', 'desc'));
     const snapshot = await getDocs(q);
@@ -114,6 +122,15 @@ export async function getAllUsers(): Promise<{ users: UserProfile[]; error?: str
 }
 
 export async function assignUserRole(userId: string, role: Role, domain?: string | null): Promise<{ success: boolean; error?: string }> {
+  if (isGoApiEnabled()) {
+    const goRes = await goApiFetch<{ success: boolean }>(
+      `/v1/admin/users/${encodeURIComponent(userId)}/role`,
+      { method: 'PATCH', body: JSON.stringify({ role, domain: role === 'panel' ? domain || null : '' }) }
+    );
+    if (goRes.ok) return { success: true };
+    if (goRes.status === 403 || goRes.status === 400) return { success: false, error: goRes.error };
+    console.warn('[assignUserRole] Go API unavailable, falling back to Firestore:', goRes.error);
+  }
   try {
     const userRef = doc(db, 'users', userId);
     const userDoc = await getDoc(userRef);
@@ -136,6 +153,15 @@ export async function assignUserRole(userId: string, role: Role, domain?: string
 }
 
 export async function disableUser(userId: string, disabled: boolean): Promise<{ success: boolean; error?: string }> {
+  if (isGoApiEnabled()) {
+    const goRes = await goApiFetch<{ success: boolean }>(
+      `/v1/admin/users/${encodeURIComponent(userId)}/status`,
+      { method: 'PATCH', body: JSON.stringify({ disabled }) }
+    );
+    if (goRes.ok) return { success: true };
+    if (goRes.status === 403 || goRes.status === 400) return { success: false, error: goRes.error };
+    console.warn('[disableUser] Go API unavailable, falling back to Firestore:', goRes.error);
+  }
   try {
     const userRef = doc(db, 'users', userId);
     const userDoc = await getDoc(userRef);

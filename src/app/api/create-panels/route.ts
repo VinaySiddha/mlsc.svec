@@ -2,7 +2,7 @@ import crypto from 'crypto';
 import { NextResponse } from 'next/server';
 import { getAuth } from 'firebase-admin/auth';
 import { getAdminFirestore, getAdminApp } from '@/lib/firebase-admin';
-import { AuthService } from '@/lib/services/auth-service';
+import { getVerifiedSession } from '@/lib/session';
 import { ROLES } from '@/lib/roles';
 
 const ALLOWED_CREATOR_ROLES = new Set<string>([ROLES.SUPER_ADMIN, ROLES.ADMIN]);
@@ -16,7 +16,7 @@ export async function GET() {
 
 export async function POST() {
   try {
-    const sessionUser = await AuthService.getSessionUser();
+    const sessionUser = await getVerifiedSession();
     if (!sessionUser || !sessionUser.role || !ALLOWED_CREATOR_ROLES.has(sessionUser.role)) {
       return NextResponse.json(
         { success: false, error: 'Unauthorized: Admin session required.' },

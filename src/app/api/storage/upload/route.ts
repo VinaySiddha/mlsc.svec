@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import path from 'path';
 import { HeavyStorage } from '@/lib/new-storage/storage';
-import { AuthService } from '@/lib/services/auth-service';
+import { getVerifiedSession } from '@/lib/session';
 import { checkRateLimit, getClientIp } from '@/lib/rate-limit';
 
 const MAX_UPLOAD_BYTES = 10 * 1024 * 1024; // 10 MB
@@ -17,7 +17,7 @@ const ALLOWED_FOLDERS = new Set(['general', 'resumes', 'events', 'team', 'galler
 
 export async function POST(req: NextRequest) {
   try {
-    const sessionUser = await AuthService.getSessionUser();
+    const sessionUser = await getVerifiedSession();
     if (!sessionUser || !sessionUser.role || sessionUser.role === 'view_only') {
       return NextResponse.json(
         { error: 'Unauthorized: Valid session required to upload files.' },
