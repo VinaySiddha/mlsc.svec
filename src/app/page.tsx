@@ -13,14 +13,19 @@ import { OpenSourceButton } from "@/components/ui/open-source-button";
 import { FundraiseButton } from "@/components/fundraise-button";
 
 export const metadata: Metadata = {
-  title: "MLSC X SVEC — Where Curiosity Becomes Capability",
+  title: {
+    absolute: "MLSC X SVEC — Where Curiosity Becomes Capability",
+  },
   description:
     "MLSC X SVEC is a student-led technology community where curious minds learn, build, collaborate, and create what comes next at Sri Vasavi Engineering College.",
+  alternates: {
+    canonical: "https://mlscsvec.com/",
+  },
   openGraph: {
     title: "MLSC X SVEC — Where Curiosity Becomes Capability",
     description:
       "A student-led technology community turning curiosity into skills, ideas into projects, and students into builders.",
-    url: "https://mlscsvec.com",
+    url: "https://mlscsvec.com/",
   },
 };
 

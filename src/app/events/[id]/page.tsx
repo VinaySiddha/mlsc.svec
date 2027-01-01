@@ -10,28 +10,30 @@ import { Calendar, Mic, Clock, MapPin, ListChecks, UserCheck, Image as ImageIcon
 import { notFound } from "next/navigation";
 import { CountdownTimer } from "@/components/countdown-timer";
 
-// Make this page dynamic to prevent build-time Firestore access errors
-export const dynamic = 'force-dynamic';
+export const revalidate = 300;
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
     const resolvedParams = await params;
+    const canonical = `https://mlscsvec.com/events/${encodeURIComponent(resolvedParams.id)}/`;
     if (resolvedParams.id.startsWith('static-')) {
         const event = staticEventsData[resolvedParams.id];
         return {
-            title: event ? `${event.title} — MLSC SVEC` : "Event — MLSC SVEC",
+            title: event ? event.title : "Event",
             description: event?.description || "View event details on MLSC SVEC.",
+            alternates: { canonical },
         };
     }
     const { event } = await getEventById(resolvedParams.id);
-    if (!event) return { title: "Event Not Found — MLSC SVEC" };
+    if (!event) return { title: "Event Not Found" };
     return {
-        title: `${event.title} — MLSC SVEC`,
+        title: event.title,
         description: event.description?.slice(0, 160) || "View event details on MLSC SVEC.",
+        alternates: { canonical },
         openGraph: {
             title: event.title,
             description: event.description?.slice(0, 160),
             images: event.bannerImage ? [{ url: event.bannerImage }] : undefined,
-            url: `https://mlscsvec.com/events/${resolvedParams.id}`,
+            url: canonical,
         },
     };
 }

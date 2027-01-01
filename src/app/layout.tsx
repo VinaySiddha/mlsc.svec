@@ -130,17 +130,11 @@ export const metadata: Metadata = {
     'MLSC SVEC',
     'MLSC X SVEC',
     'MLSC 4.0',
-    'MLSC SVEC',
     'MLSC 4.0 Hiring Program',
     'Microsoft Learn Student Club',
-    'MLSC Hiring 2026',
-    'student club hiring',
-    'tech roles SVEC',
-    'non-tech roles SVEC',
-    'SVEC student opportunities',
-    'Sri Vasavi Engineering College',
-    // 'Microsoft Learn Student Club',
     'Microsoft Learn Student Club SVEC',
+    'Sri Vasavi Engineering College',
+    'SVEC',
     'student technology community',
     'student developers',
     'student innovators',
@@ -150,18 +144,10 @@ export const metadata: Metadata = {
     'technical events SVEC',
     'student projects',
     'Microsoft student community',
-    'Sri Vasavi Engineering College',
-    'SVEC',
-    'student opportunities',
-    'technology events',
     'coding community',
     'AI community',
     'developer community',
   ],
-
-  alternates: {
-    canonical: 'https://mlscsvec.com',
-  },
 
   robots: {
     index: true,
@@ -177,23 +163,18 @@ export const metadata: Metadata = {
 
   openGraph: {
     title: 'MLSC X SVEC — Where Curiosity Becomes Capability',
-
     description:
       'A student-led technology community turning curiosity into skills, ideas into projects, and students into builders.',
-
-    url: 'https://mlscsvec.com',
-
+    url: 'https://mlscsvec.com/',
     siteName: 'MLSC X SVEC',
-
     images: [
       {
-        url: 'https://mlscsvec.com/logo.png',
+        url: 'https://mlscsvec.com/mlsc-preview.png',
         width: 1200,
-        height: 630,
+        height: 1200,
         alt: 'MLSC X SVEC — Where Curiosity Becomes Capability',
       },
     ],
-
     locale: 'en_US',
     type: 'website',
   },
@@ -203,7 +184,7 @@ export const metadata: Metadata = {
     title: 'MLSC X SVEC — Where Curiosity Becomes Capability',
     description:
       'Learn. Build. Collaborate. Create what comes next with MLSC X SVEC.',
-    images: ['https://mlscsvec.com/logo.png'],
+    images: ['https://mlscsvec.com/mlsc-preview.png'],
   },
 
   icons: {
@@ -250,73 +231,46 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{
             __html: JSON.stringify({
               '@context': 'https://schema.org',
-
-              '@type': 'Organization',
-
-              name: 'MLSC X SVEC',
-
-              alternateName:
-                'Microsoft Learn Student Club - Sri Vasavi Engineering College',
-
-              url: 'https://mlscsvec.com',
-
-              description:
-                'A student-led technology community where curious minds learn, build, collaborate, and create solutions for the world beyond the classroom.',
-
-              slogan: 'Where Curiosity Becomes Capability.',
-
-              brand: {
-                '@type': 'Brand',
-                name: 'MLSC X SVEC',
-              },
-
-              department: [
+              '@graph': [
                 {
-                  '@type': 'WebPage',
-                  name: 'Home',
-                  description:
-                    'Discover MLSC X SVEC and the student technology community.',
+                  '@type': 'Organization',
+                  '@id': 'https://mlscsvec.com/#organization',
+                  name: 'MLSC X SVEC',
+                  alternateName:
+                    'Microsoft Learn Student Club - Sri Vasavi Engineering College',
                   url: 'https://mlscsvec.com/',
-                },
-
-                {
-                  '@type': 'WebPage',
-                  name: 'About',
+                  logo: 'https://mlscsvec.com/mlsc-preview.png',
                   description:
-                    'Learn about the vision, community, and mission of MLSC X SVEC.',
-                  url: 'https://mlscsvec.com/about',
+                    'A student-led technology community where curious minds learn, build, collaborate, and create solutions for the world beyond the classroom.',
+                  slogan: 'Where Curiosity Becomes Capability.',
+                  sameAs: [
+                    'https://instagram.com/mlsc.svec',
+                    'https://linkedin.com/company/mlscsvec',
+                    'https://github.com/mlscsvec',
+                    'https://twitter.com/mlscsvec',
+                  ],
+                  parentOrganization: {
+                    '@type': 'CollegeOrUniversity',
+                    name: 'Sri Vasavi Engineering College',
+                    address: {
+                      '@type': 'PostalAddress',
+                      addressLocality: 'Tadepalligudem',
+                      addressRegion: 'Andhra Pradesh',
+                      addressCountry: 'IN',
+                    },
+                  },
                 },
-
                 {
-                  '@type': 'WebPage',
-                  name: 'Team',
+                  '@type': 'WebSite',
+                  '@id': 'https://mlscsvec.com/#website',
+                  url: 'https://mlscsvec.com/',
+                  name: 'MLSC X SVEC',
                   description:
-                    'Meet the students building and leading MLSC X SVEC.',
-                  url: 'https://mlscsvec.com/team',
-                },
-
-                {
-                  '@type': 'WebPage',
-                  name: 'Events',
-                  description:
-                    'Explore workshops, hackathons, technical sessions, and community events.',
-                  url: 'https://mlscsvec.com/events',
-                },
-
-                {
-                  '@type': 'WebPage',
-                  name: 'Blog',
-                  description:
-                    'Stories, insights, technical knowledge, and experiences from the community.',
-                  url: 'https://mlscsvec.com/blog',
-                },
-
-                {
-                  '@type': 'WebPage',
-                  name: 'Projects',
-                  description:
-                    'Explore projects and ideas built by MLSC X SVEC members.',
-                  url: 'https://mlscsvec.com/projects',
+                    'Official portal of Microsoft Learn Student Club at Sri Vasavi Engineering College.',
+                  inLanguage: 'en-US',
+                  publisher: {
+                    '@id': 'https://mlscsvec.com/#organization',
+                  },
                 },
               ],
             }),

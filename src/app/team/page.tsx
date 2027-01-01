@@ -6,12 +6,15 @@ import { ScrollReveal } from "@/components/motion/scroll-reveal";
 import { TeamMemberGrid } from "@/components/team-member-grid";
 
 export const metadata: Metadata = {
-  title: "Team — MLSC SVEC",
+  title: "Team",
   description: "Meet the team behind Microsoft Learn Student Club SVEC — student leaders, developers, designers, and creators building the future together.",
+  alternates: {
+    canonical: "https://mlscsvec.com/team/",
+  },
   openGraph: {
-    title: "Team — MLSC SVEC",
+    title: "Team | MLSC X SVEC",
     description: "Meet the team behind Microsoft Learn Student Club SVEC — student leaders, developers, designers, and creators building the future together.",
-    url: "https://mlscsvec.com/team",
+    url: "https://mlscsvec.com/team/",
   },
 };
 
