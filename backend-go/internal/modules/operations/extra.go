@@ -3,8 +3,6 @@ package operations
 import (
 	"crypto/rand"
 	"encoding/hex"
-	"fmt"
-	"html"
 	"net/http"
 	"strings"
 	"time"
@@ -226,9 +224,15 @@ func (m *Module) submitContributor(w http.ResponseWriter, r *http.Request) {
 	if m.mail != nil && m.mail.Configured() {
 		name, _ := body["name"].(string)
 		email, _ := body["email"].(string)
-		_ = m.mail.SendHTML(adminOpsEmail, "[Contributor App] New Submission: "+name, fmt.Sprintf("<p>New contributor request from %s (%s).</p>", html.EscapeString(name), html.EscapeString(email)))
+		github, _ := body["github"].(string)
+		dept, _ := body["department"].(string)
+		skills, _ := body["skills"].(string)
+		msg, _ := body["message"].(string)
+		aSubj, aBody := mailer.ContributorAdminAlertEmail(name, email, github, dept, skills, msg)
+		_ = m.mail.SendHTML(adminOpsEmail, aSubj, aBody)
 		if email != "" {
-			_ = m.mail.SendHTML(email, "Contributor Application Received - MLSC SVEC", fmt.Sprintf("<p>Hi %s,</p><p>Your contributor application has been received and is under review.</p>", html.EscapeString(name)))
+			uSubj, uBody := mailer.ContributorReceivedEmail(name, dept)
+			_ = m.mail.SendHTML(email, uSubj, uBody)
 		}
 	}
 	httpx.JSON(w, http.StatusCreated, map[string]any{"success": true, "id": ref.ID})
@@ -257,7 +261,8 @@ func (m *Module) approveContributor(w http.ResponseWriter, r *http.Request) {
 	if m.mail != nil && m.mail.Configured() {
 		d := doc.Data()
 		if email := fsutil.Str(d, "email"); email != "" {
-			_ = m.mail.SendHTML(email, "Welcome to the MLSC Developer Force!", fmt.Sprintf("<p>Hi %s,</p><p>Your open source contributor status has been approved! Access your dashboard at <a href=\"https://mlscsvec.com/contribute/dashboard\">mlscsvec.com/contribute/dashboard</a>.</p>", html.EscapeString(fsutil.Str(d, "name"))))
+			subj, htmlBody := mailer.ContributorApprovedEmail(fsutil.Str(d, "name"), "https://mlscsvec.com/contribute/dashboard")
+			_ = m.mail.SendHTML(email, subj, htmlBody)
 		}
 	}
 	httpx.JSON(w, http.StatusOK, map[string]any{"success": true})
@@ -291,10 +296,8 @@ func (m *Module) requestContributorDetails(w http.ResponseWriter, r *http.Reques
 	if m.mail != nil && m.mail.Configured() {
 		d := doc.Data()
 		if email := fsutil.Str(d, "email"); email != "" {
-			link := "https://mlscsvec.com/contribute/reverify?id=" + id
-			_ = m.mail.SendHTML(email, "Action Required: Contributor Application details need update",
-				fmt.Sprintf("<p>Hi %s,</p><p>Feedback: %s</p><p><a href=\"%s\">Update & Resubmit</a></p>",
-					html.EscapeString(fsutil.Str(d, "name")), html.EscapeString(req.Feedback), html.EscapeString(link)))
+			subj, htmlBody := mailer.ContributorNeedsDetailsEmail(fsutil.Str(d, "name"), req.Feedback, "https://mlscsvec.com/contribute/reverify?id="+id)
+			_ = m.mail.SendHTML(email, subj, htmlBody)
 		}
 	}
 	httpx.JSON(w, http.StatusOK, map[string]any{"success": true})
@@ -367,7 +370,8 @@ func (m *Module) mergePR(w http.ResponseWriter, r *http.Request) {
 	if m.mail != nil && m.mail.Configured() {
 		d := doc.Data()
 		if email := fsutil.Str(d, "email"); email != "" {
-			_ = m.mail.SendHTML(email, "Your Pull Request has been Merged!", fmt.Sprintf("<p>Hi %s,</p><p>Your PR <strong>%s</strong> has been merged!</p>", html.EscapeString(fsutil.Str(d, "name")), html.EscapeString(fsutil.Str(d, "title"))))
+			subj, htmlBody := mailer.PullRequestMergedEmail(fsutil.Str(d, "name"), fsutil.Str(d, "title"), fsutil.Str(d, "prLink"))
+			_ = m.mail.SendHTML(email, subj, htmlBody)
 		}
 	}
 	httpx.JSON(w, http.StatusOK, map[string]any{"success": true})
@@ -410,9 +414,8 @@ func (m *Module) executeService(w http.ResponseWriter, r *http.Request) {
 	ref := m.fs.Collection("serviceRequests").Doc(id)
 	_, _ = ref.Update(ctx, []firestore.Update{{Path: "status", Value: "running"}})
 	if m.mail != nil && m.mail.Configured() && req.UserEmail != "" {
-		_ = m.mail.SendHTML(req.UserEmail, fmt.Sprintf("MLSC Service Executed: %s", req.ServiceID),
-			fmt.Sprintf("<p>Hi %s,</p><p>Your automated service request (<strong>%s</strong>) has been completed.</p>",
-				html.EscapeString(req.UserName), html.EscapeString(req.ServiceID)))
+		subj, htmlBody := mailer.ServiceCompletedEmail(req.UserName, req.ServiceID)
+		_ = m.mail.SendHTML(req.UserEmail, subj, htmlBody)
 	}
 	if _, err := ref.Update(ctx, []firestore.Update{
 		{Path: "status", Value: "completed"},

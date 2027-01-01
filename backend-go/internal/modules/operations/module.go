@@ -104,6 +104,19 @@ func (m *Module) updateStatus(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusInternalServerError, "Failed to update item status.")
 		return
 	}
+	if feed == "bugs" && req.Status == "resolved" && m.mail != nil && m.mail.Configured() {
+		if doc, gErr := m.fs.Collection(col).Doc(id).Get(r.Context()); gErr == nil {
+			d := doc.Data()
+			if email, _ := d["userEmail"].(string); email != "" {
+				name, _ := d["userName"].(string)
+				title, _ := d["title"].(string)
+				go func() {
+					subj, body := mailer.BugReportEmail(name, id, title, true)
+					_ = m.mail.SendHTML(email, subj, body)
+				}()
+			}
+		}
+	}
 	httpx.JSON(w, http.StatusOK, map[string]any{"success": true})
 }
 
@@ -122,6 +135,17 @@ func (m *Module) submitPublic(col string) http.HandlerFunc {
 		if err != nil {
 			httpx.Error(w, http.StatusInternalServerError, "Failed to submit record.")
 			return
+		}
+		if col == "bugReports" && m.mail != nil && m.mail.Configured() {
+			if email, _ := body["userEmail"].(string); email != "" {
+				name, _ := body["userName"].(string)
+				title, _ := body["title"].(string)
+				ticketID := ref.ID
+				go func() {
+					subj, htmlBody := mailer.BugReportEmail(name, ticketID, title, false)
+					_ = m.mail.SendHTML(email, subj, htmlBody)
+				}()
+			}
 		}
 		httpx.JSON(w, http.StatusCreated, map[string]any{"success": true, "id": ref.ID})
 	}

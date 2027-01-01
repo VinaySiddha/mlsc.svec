@@ -11,6 +11,7 @@ import (
 	"cloud.google.com/go/firestore"
 	"github.com/VinaySiddha/mlsc.svec/backend-go/internal/platform/fsutil"
 	"github.com/VinaySiddha/mlsc.svec/backend-go/internal/platform/httpx"
+	"github.com/VinaySiddha/mlsc.svec/backend-go/internal/platform/mailer"
 	"github.com/go-chi/chi/v5"
 	"google.golang.org/api/iterator"
 	"google.golang.org/grpc/codes"
@@ -63,6 +64,13 @@ func (m *Module) submitPublic(w http.ResponseWriter, r *http.Request) {
 	if _, err := m.fs.Collection("applications").Doc(refID).Set(ctx, doc); err != nil {
 		httpx.Error(w, http.StatusInternalServerError, "Failed to submit application.")
 		return
+	}
+	if m.mail != nil && m.mail.Configured() {
+		domain := anyStr(doc["technicalDomain"])
+		go func() {
+			subj, body := mailer.ApplicationReceivedEmail(name, refID, domain, "https://mlscsvec.com/track")
+			_ = m.mail.SendHTML(email, subj, body)
+		}()
 	}
 	httpx.JSON(w, http.StatusCreated, map[string]any{"success": true, "referenceId": refID})
 }

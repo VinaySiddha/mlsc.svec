@@ -1,8 +1,6 @@
 package events
 
 import (
-	"fmt"
-	"html"
 	"net/http"
 	"strings"
 	"time"
@@ -137,6 +135,19 @@ func (h *Handler) Register(w http.ResponseWriter, r *http.Request) {
 		}, firestore.MergeAll)
 	}
 
+	if h.mail != nil && h.mail.Configured() && email != "" {
+		evTitle := fsutil.DefaultStr(fsutil.Str(evData, "title"), "MLSC Event")
+		evDate := fsutil.ISO(evData, "date")
+		evTime := fsutil.Str(evData, "time")
+		evVenue := fsutil.Str(evData, "venue")
+		evURL := fsutil.DefaultStr(fsutil.Str(evData, "eventLink"), "https://mlscsvec.com/events/"+eventID)
+		regID := ref.ID
+		go func() {
+			subj, body := mailer.EventRegistrationEmail(name, evTitle, evDate, evTime, evVenue, regID, 0, evURL)
+			_ = h.mail.SendHTML(email, subj, body)
+		}()
+	}
+
 	httpx.JSON(w, http.StatusCreated, map[string]any{"success": true, "id": ref.ID})
 }
 
@@ -229,28 +240,17 @@ func (h *Handler) sendEventBulkEmail(w http.ResponseWriter, r *http.Request, kin
 		}
 		var subject, body string
 		if kind == "reminder" {
-			subject = fmt.Sprintf("Reminder: %s", ev.Title)
-			body = fmt.Sprintf(
-				"<div style=\"font-family:Arial,sans-serif;max-width:600px;margin:auto;padding:24px;\"><h2>Reminder: %s</h2><p>Hi %s,</p><p>This is a friendly reminder about <strong>%s</strong> scheduled at <strong>%s</strong> (%s %s).</p></div>",
-				html.EscapeString(ev.Title),
-				html.EscapeString(reg.Name),
-				html.EscapeString(ev.Title),
-				html.EscapeString(ev.Venue),
-				html.EscapeString(ev.Date),
-				html.EscapeString(ev.Time),
-			)
+			eventURL := ev.EventLink
+			if eventURL == "" {
+				eventURL = "https://mlscsvec.com/events/" + ev.ID
+			}
+			subject, body = mailer.EventReminderEmail(reg.Name, ev.Title, ev.Date, ev.Time, ev.Venue, eventURL)
 		} else {
-			subject = fmt.Sprintf("Share Your Feedback: %s", ev.Title)
 			link := ev.FeedbackLink
 			if link == "" {
 				link = "https://mlscsvec.com/events/" + ev.ID
 			}
-			body = fmt.Sprintf(
-				"<div style=\"font-family:Arial,sans-serif;max-width:600px;margin:auto;padding:24px;\"><h2>Thanks for Attending %s!</h2><p>Hi %s,</p><p>We'd love your feedback: <a href=\"%s\">Submit Feedback</a></p></div>",
-				html.EscapeString(ev.Title),
-				html.EscapeString(reg.Name),
-				html.EscapeString(link),
-			)
+			subject, body = mailer.EventFeedbackEmail(reg.Name, ev.Title, link)
 		}
 		if err := h.mail.SendHTML(reg.Email, subject, body); err != nil {
 			failed++

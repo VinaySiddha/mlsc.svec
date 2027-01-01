@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
-	"html"
 	"io"
 	"net/http"
 	"regexp"
@@ -225,9 +224,8 @@ func (m *Module) submitManualPayment(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if m.mail != nil && m.mail.Configured() && req.CustomerEmail != "" {
-		_ = m.mail.SendHTML(req.CustomerEmail, fmt.Sprintf("Payment Submission Received [%s]", orderID),
-			fmt.Sprintf("<p>Dear %s,</p><p>We received your manual payment (UTR: <strong>%s</strong>) for ₹%.2f. Status: Awaiting Admin Approval.</p>",
-				html.EscapeString(req.CustomerName), html.EscapeString(utr), req.Amount))
+		subj, body := mailer.PaymentPendingEmail(req.CustomerName, orderID, utr, req.Purpose, req.Amount)
+		_ = m.mail.SendHTML(req.CustomerEmail, subj, body)
 	}
 	httpx.JSON(w, http.StatusCreated, map[string]any{
 		"success": true,
@@ -286,9 +284,9 @@ func (m *Module) approveMLSCPayment(w http.ResponseWriter, r *http.Request) {
 	}
 	if m.mail != nil && m.mail.Configured() {
 		if email := fsutil.Str(d, "customerEmail"); email != "" {
-			_ = m.mail.SendHTML(email, fmt.Sprintf("Payment Approved [%s]", orderID),
-				fmt.Sprintf("<p>Dear %s,</p><p>Your payment (%s) has been approved. Transaction ID: <strong>%s</strong>.</p>",
-					html.EscapeString(fsutil.Str(d, "customerName")), html.EscapeString(orderID), html.EscapeString(txnID)))
+			amt, _ := d["amount"].(float64)
+			subj, body := mailer.PaymentApprovedEmail(fsutil.Str(d, "customerName"), orderID, txnID, fsutil.Str(d, "purpose"), amt)
+			_ = m.mail.SendHTML(email, subj, body)
 		}
 	}
 	httpx.JSON(w, http.StatusOK, map[string]any{"success": true, "transactionId": txnID})
@@ -326,9 +324,8 @@ func (m *Module) rejectMLSCPayment(w http.ResponseWriter, r *http.Request) {
 	if m.mail != nil && m.mail.Configured() {
 		d := doc.Data()
 		if email := fsutil.Str(d, "customerEmail"); email != "" {
-			_ = m.mail.SendHTML(email, fmt.Sprintf("Payment Verification Failed [%s]", orderID),
-				fmt.Sprintf("<p>Dear %s,</p><p>We could not verify payment %s. Reason: %s</p>",
-					html.EscapeString(fsutil.Str(d, "customerName")), html.EscapeString(orderID), html.EscapeString(reason)))
+			subj, body := mailer.PaymentRejectedEmail(fsutil.Str(d, "customerName"), orderID, reason)
+			_ = m.mail.SendHTML(email, subj, body)
 		}
 	}
 	httpx.JSON(w, http.StatusOK, map[string]any{"success": true})
@@ -575,9 +572,19 @@ func (m *Module) resendDonationInvoice(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	d := doc.Data()
-	if err := m.mail.SendHTML(fsutil.Str(d, "customerEmail"), fmt.Sprintf("Donation Receipt [%s]", id),
-		fmt.Sprintf("<p>Dear %s,</p><p>Thank you for your donation of ₹%v (Order ID: %s).</p>",
-			html.EscapeString(fsutil.Str(d, "customerName")), d["amount"], html.EscapeString(id))); err != nil {
+	var amt float64
+	switch v := d["amount"].(type) {
+	case float64:
+		amt = v
+	case int64:
+		amt = float64(v)
+	}
+	dateStr := fsutil.ISO(d, "createdAt")
+	if t, err := time.Parse(time.RFC3339, dateStr); err == nil {
+		dateStr = t.Format("02 Jan 2006")
+	}
+	subj, body := mailer.DonationReceiptEmail(fsutil.Str(d, "customerName"), id, fsutil.Str(d, "purpose"), dateStr, amt)
+	if err := m.mail.SendHTML(fsutil.Str(d, "customerEmail"), subj, body); err != nil {
 		httpx.Error(w, http.StatusBadGateway, "Failed to send invoice email.")
 		return
 	}

@@ -10,6 +10,7 @@ import (
 	"github.com/VinaySiddha/mlsc.svec/backend-go/internal/app"
 	"github.com/VinaySiddha/mlsc.svec/backend-go/internal/platform/fsutil"
 	"github.com/VinaySiddha/mlsc.svec/backend-go/internal/platform/httpx"
+	"github.com/VinaySiddha/mlsc.svec/backend-go/internal/platform/mailer"
 	"github.com/VinaySiddha/mlsc.svec/backend-go/internal/platform/middleware"
 	"github.com/VinaySiddha/mlsc.svec/backend-go/internal/platform/roles"
 	"github.com/go-chi/chi/v5"
@@ -51,7 +52,15 @@ type UpdateStatusRequest struct {
 	Disabled bool `json:"disabled"`
 }
 
-type Module struct{ fs *firestore.Client }
+type Module struct {
+	fs   *firestore.Client
+	mail *mailer.Client
+}
+
+func (m *Module) WithMailer(mail *mailer.Client) *Module {
+	m.mail = mail
+	return m
+}
 
 func NewModule(fs *firestore.Client) *Module { return &Module{fs: fs} }
 func (m *Module) Name() string               { return "users" }
@@ -138,6 +147,20 @@ func (m *Module) updateRole(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		httpx.Error(w, http.StatusInternalServerError, "Failed to update role.")
 		return
+	}
+	if m.mail != nil && m.mail.Configured() {
+		if uDoc, gErr := m.fs.Collection("users").Doc(id).Get(r.Context()); gErr == nil {
+			d := uDoc.Data()
+			if email := fsutil.Str(d, "email"); email != "" {
+				name := fsutil.Str(d, "displayName")
+				newRole := req.Role
+				dom := req.Domain
+				go func() {
+					subj, body := mailer.RoleUpdatedEmail(name, newRole, dom)
+					_ = m.mail.SendHTML(email, subj, body)
+				}()
+			}
+		}
 	}
 	httpx.JSON(w, http.StatusOK, map[string]any{"success": true})
 }

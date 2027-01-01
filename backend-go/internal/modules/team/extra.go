@@ -3,8 +3,6 @@ package team
 import (
 	"crypto/rand"
 	"encoding/hex"
-	"fmt"
-	"html"
 	"net/http"
 	"strings"
 	"time"
@@ -189,10 +187,10 @@ func (m *Module) inviteMember(w http.ResponseWriter, r *http.Request) {
 
 	if m.mail != nil && m.mail.Configured() {
 		link := "https://mlscsvec.com/onboard/" + token
-		_ = m.mail.SendHTML(email, "You're invited to MLSC SVEC Team!", fmt.Sprintf(
-			"<p>Hi %s,</p><p>Complete your team profile here: <a href=\"%s\">%s</a></p>",
-			html.EscapeString(name), html.EscapeString(link), html.EscapeString(link),
-		))
+		role, _ := body["role"].(string)
+		chapter, _ := body["chapter"].(string)
+		subj, htmlBody := mailer.TeamInviteEmail(name, role, chapter, link, false)
+		_ = m.mail.SendHTML(email, subj, htmlBody)
 	}
 
 	httpx.JSON(w, http.StatusCreated, map[string]any{"success": true, "id": ref.ID})
@@ -273,6 +271,18 @@ func (m *Module) completeOnboarding(w http.ResponseWriter, r *http.Request) {
 	d := doc.Data()
 	d["id"] = doc.Ref.ID
 	d["status"] = "active"
+	delete(d, "onboardingToken")
+	if m.mail != nil && m.mail.Configured() {
+		if email := fsutil.Str(d, "email"); email != "" {
+			name := fsutil.Str(d, "name")
+			role := fsutil.Str(d, "role")
+			profileURL := "https://mlscsvec.com/id/" + doc.Ref.ID
+			go func() {
+				subj, body := mailer.OnboardingCompletedEmail(name, role, profileURL)
+				_ = m.mail.SendHTML(email, subj, body)
+			}()
+		}
+	}
 	httpx.JSON(w, http.StatusOK, map[string]any{"success": true, "member": d})
 }
 
@@ -306,23 +316,20 @@ func (m *Module) sendMemberLink(w http.ResponseWriter, r *http.Request, kind str
 		httpx.Error(w, http.StatusBadRequest, "Member has no email address.")
 		return
 	}
-	var subject, link string
+	var subject, htmlBody string
 	if kind == "invite" {
 		tok := fsutil.Str(d, "onboardingToken")
 		if tok == "" {
 			tok = newToken()
 			_, _ = doc.Ref.Update(r.Context(), []firestore.Update{{Path: "onboardingToken", Value: tok}})
 		}
-		subject = "Reminder: Complete your MLSC SVEC Team Profile"
-		link = "https://mlscsvec.com/onboard/" + tok
+		subject, htmlBody = mailer.TeamInviteEmail(
+			name, fsutil.Str(d, "role"), fsutil.Str(d, "chapter"), "https://mlscsvec.com/onboard/"+tok, true,
+		)
 	} else {
-		subject = "Edit your MLSC SVEC Team Profile"
-		link = "https://mlscsvec.com/profile/edit/" + id
+		subject, htmlBody = mailer.TeamProfileEditEmail(name, "https://mlscsvec.com/profile/edit/"+id)
 	}
-	if err := m.mail.SendHTML(email, subject, fmt.Sprintf(
-		"<p>Hi %s,</p><p>Use this link: <a href=\"%s\">%s</a></p>",
-		html.EscapeString(name), html.EscapeString(link), html.EscapeString(link),
-	)); err != nil {
+	if err := m.mail.SendHTML(email, subject, htmlBody); err != nil {
 		httpx.Error(w, http.StatusBadGateway, "Failed to send email.")
 		return
 	}
@@ -362,17 +369,18 @@ func (m *Module) bulkSendLinks(w http.ResponseWriter, r *http.Request, kind stri
 		if email == "" {
 			continue
 		}
-		link := "https://mlscsvec.com/profile/edit/" + doc.Ref.ID
-		subj := "Edit your MLSC SVEC Team Profile"
+		name := fsutil.Str(d, "name")
+		var subj, htmlBody string
 		if kind == "invite" {
 			tok := fsutil.Str(d, "onboardingToken")
 			if tok == "" {
 				continue
 			}
-			link = "https://mlscsvec.com/onboard/" + tok
-			subj = "Reminder: Complete your MLSC SVEC Team Profile"
+			subj, htmlBody = mailer.TeamInviteEmail(name, fsutil.Str(d, "role"), fsutil.Str(d, "chapter"), "https://mlscsvec.com/onboard/"+tok, true)
+		} else {
+			subj, htmlBody = mailer.TeamProfileEditEmail(name, "https://mlscsvec.com/profile/edit/"+doc.Ref.ID)
 		}
-		if err := m.mail.SendHTML(email, subj, fmt.Sprintf("<p>Use this link: <a href=\"%s\">%s</a></p>", html.EscapeString(link), html.EscapeString(link))); err == nil {
+		if err := m.mail.SendHTML(email, subj, htmlBody); err == nil {
 			count++
 		}
 	}

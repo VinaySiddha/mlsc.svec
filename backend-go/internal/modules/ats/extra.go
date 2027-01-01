@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
-	"html"
 	"io"
 	"net/http"
 	"regexp"
@@ -105,8 +104,8 @@ func (m *Module) createPayment(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if m.mail != nil && m.mail.Configured() {
-		_ = m.mail.SendHTML("vinaysiddha19@gmail.com", "[Payment Verification Required] ATS Resume Analyzer",
-			fmt.Sprintf("<p>Student %s submitted UTR <code>%s</code> for ₹149.</p>", html.EscapeString(req.Email), html.EscapeString(utr)))
+		subj, htmlBody := mailer.AtsPaymentAdminAlertEmail(req.Email, utr)
+		_ = m.mail.SendHTML("vinaysiddha19@gmail.com", subj, htmlBody)
 	}
 	httpx.JSON(w, http.StatusCreated, map[string]any{"success": true, "id": ref.ID})
 }
@@ -161,11 +160,8 @@ func (m *Module) verifyPayment(w http.ResponseWriter, r *http.Request) {
 		it.Stop()
 	}
 	if m.mail != nil && m.mail.Configured() && email != "" {
-		if req.Approve {
-			_ = m.mail.SendHTML(email, "Payment Approved - ATS Resume Credits Unlocked", fmt.Sprintf("<p>Your UTR <strong>%s</strong> has been verified. A new ATS credit has been added.</p>", html.EscapeString(utr)))
-		} else {
-			_ = m.mail.SendHTML(email, "Payment Rejected - UTR Verification Failed", fmt.Sprintf("<p>We could not verify UTR <code>%s</code>.</p>", html.EscapeString(utr)))
-		}
+		subj, htmlBody := mailer.AtsPaymentResultEmail(email, utr, req.Approve)
+		_ = m.mail.SendHTML(email, subj, htmlBody)
 	}
 	httpx.JSON(w, http.StatusOK, map[string]any{"success": true})
 }
@@ -248,12 +244,9 @@ func (m *Module) runAnalysis(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	feedbackHTML := fmt.Sprintf(
-		"<div style=\"font-family:Poppins,Arial,sans-serif;color:#eaeaea;background:#0c0c0c;padding:30px;border-radius:16px;\"><h1>ATS Resume Analysis</h1><p>Hi %s,</p>%s</div>",
-		html.EscapeString(req.UserDisplayName), outText,
-	)
+	subj, feedbackHTML := mailer.AtsReportEmail(req.UserDisplayName, req.CompanyName, outText)
 	if m.mail != nil && m.mail.Configured() {
-		_ = m.mail.SendHTML(email, "ATS Resume Evaluation Report - Target: "+req.CompanyName, feedbackHTML)
+		_ = m.mail.SendHTML(email, subj, feedbackHTML)
 	}
 	if reqRef != nil {
 		_, _ = reqRef.Update(ctx, []firestore.Update{

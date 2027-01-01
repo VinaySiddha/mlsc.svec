@@ -9,6 +9,7 @@ import (
 	"github.com/VinaySiddha/mlsc.svec/backend-go/internal/app"
 	"github.com/VinaySiddha/mlsc.svec/backend-go/internal/platform/fsutil"
 	"github.com/VinaySiddha/mlsc.svec/backend-go/internal/platform/httpx"
+	"github.com/VinaySiddha/mlsc.svec/backend-go/internal/platform/mailer"
 	"github.com/VinaySiddha/mlsc.svec/backend-go/internal/platform/middleware"
 	"github.com/VinaySiddha/mlsc.svec/backend-go/internal/platform/roles"
 	"github.com/go-chi/chi/v5"
@@ -42,7 +43,15 @@ type AttendanceUpdateRequest struct {
 	Attended bool `json:"attended"`
 }
 
-type Module struct{ fs *firestore.Client }
+type Module struct {
+	fs   *firestore.Client
+	mail *mailer.Client
+}
+
+func (m *Module) WithMailer(mail *mailer.Client) *Module {
+	m.mail = mail
+	return m
+}
 
 func NewModule(fs *firestore.Client) *Module { return &Module{fs: fs} }
 func (m *Module) Name() string               { return "applications" }
@@ -250,6 +259,19 @@ func (m *Module) updateStatus(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		httpx.Error(w, http.StatusInternalServerError, "Failed to update application status.")
 		return
+	}
+	if m.mail != nil && m.mail.Configured() {
+		if doc, gErr := m.fs.Collection("applications").Doc(id).Get(r.Context()); gErr == nil {
+			d := doc.Data()
+			if email := fsutil.Str(d, "email"); email != "" {
+				name := fsutil.Str(d, "name")
+				newStatus := req.Status
+				go func() {
+					subj, body := mailer.ApplicationStatusEmail(name, id, newStatus, "", "https://mlscsvec.com/track")
+					_ = m.mail.SendHTML(email, subj, body)
+				}()
+			}
+		}
 	}
 	httpx.JSON(w, http.StatusOK, map[string]any{"success": true})
 }

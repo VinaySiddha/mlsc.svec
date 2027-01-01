@@ -10,6 +10,7 @@ import (
 	"github.com/VinaySiddha/mlsc.svec/backend-go/internal/app"
 	"github.com/VinaySiddha/mlsc.svec/backend-go/internal/platform/fsutil"
 	"github.com/VinaySiddha/mlsc.svec/backend-go/internal/platform/httpx"
+	"github.com/VinaySiddha/mlsc.svec/backend-go/internal/platform/mailer"
 	"github.com/VinaySiddha/mlsc.svec/backend-go/internal/platform/middleware"
 	"github.com/VinaySiddha/mlsc.svec/backend-go/internal/platform/roles"
 	"github.com/golang-jwt/jwt/v5"
@@ -29,8 +30,14 @@ var adminEligibleRoles = map[string]struct{}{
 type Module struct {
 	fbAuth    *fbauth.Client
 	fs        *firestore.Client
+	mail      *mailer.Client
 	jwtSecret []byte
 	isProd    bool
+}
+
+func (m *Module) WithMailer(mail *mailer.Client) *Module {
+	m.mail = mail
+	return m
 }
 
 func NewModule(fbAuth *fbauth.Client, fs *firestore.Client, jwtSecret string, env string) *Module {
@@ -127,6 +134,15 @@ func (m *Module) adminGoogleLogin(w http.ResponseWriter, r *http.Request) {
 		Secure:   m.isProd,
 		SameSite: sameSite,
 	})
+
+	if m.mail != nil && m.mail.Configured() && email != "" {
+		loginTime := time.Now().UTC().Format("02 Jan 2006 15:04 UTC")
+		clientIP := r.Header.Get("X-Forwarded-For")
+		go func(to, nm, rl, ts, ip string) {
+			subj, body := mailer.AdminLoginAlertEmail(nm, to, rl, ts, ip)
+			_ = m.mail.SendHTML(to, subj, body)
+		}(email, name, userRole, loginTime, clientIP)
+	}
 
 	httpx.JSON(w, http.StatusOK, map[string]any{
 		"success":  true,

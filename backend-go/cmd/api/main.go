@@ -39,13 +39,13 @@ func main() {
 	app.RunService("mlsc-api-gateway", func(fb *firebase.Client) []app.Module {
 		return []app.Module{
 			health.NewModule(fb.Firestore),
-			auth.NewModule(fb.Auth, fb.Firestore, cfg.JWTSecret, cfg.Env),
+			auth.NewModule(fb.Auth, fb.Firestore, cfg.JWTSecret, cfg.Env).WithMailer(mail),
 			storage.NewModule(fb),
 			ai.NewModule(cfg.GeminiAPIKey),
 			events.NewModule(fb.Firestore).WithMailer(mail),
 			profile.NewModule(fb.Firestore),
-			users.NewModule(fb.Firestore),
-			applications.NewModule(fb.Firestore),
+			users.NewModule(fb.Firestore).WithMailer(mail),
+			applications.NewModule(fb.Firestore).WithMailer(mail),
 			team.NewModule(fb.Firestore).WithMailer(mail),
 			home.NewModule(fb.Firestore),
 			settings.NewModule(fb.Firestore),
