@@ -27,7 +27,11 @@ export async function adminGoogleLoginAction(idToken: string): Promise<{
     return { error: res.error || 'Authentication failed. Please try again.' };
   }
 
-  if (typeof window !== 'undefined' && res.data.token) {
+  if (!res.data.token) {
+    return { error: 'Session token missing from auth server response.' };
+  }
+
+  if (typeof window !== 'undefined') {
     setBrowserSessionToken(res.data.token);
   }
 

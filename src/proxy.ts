@@ -1,18 +1,34 @@
 import { NextRequest, NextResponse } from "next/server";
 import { jwtVerify } from "jose";
 
-const JWT_SECRET = process.env.JWT_SECRET;
+function readJwtSecret(): string | undefined {
+  let raw = process.env.JWT_SECRET?.trim() || '';
+  while (raw.length >= 2) {
+    if (
+      (raw.startsWith('"') && raw.endsWith('"')) ||
+      (raw.startsWith("'") && raw.endsWith("'"))
+    ) {
+      raw = raw.slice(1, -1).trim();
+      continue;
+    }
+    break;
+  }
+  return raw || undefined;
+}
+
+const JWT_SECRET = readJwtSecret();
 
 async function verifyToken(token: string) {
   if (!JWT_SECRET) {
-    console.warn('JWT_SECRET is not configured; treating token as invalid.');
+    console.warn('[proxy] JWT_SECRET is not configured; treating token as invalid.');
     return null;
   }
   const secret = new TextEncoder().encode(JWT_SECRET);
   try {
     const { payload } = await jwtVerify(token, secret);
     return payload;
-  } catch (error) {
+  } catch (error: any) {
+    console.warn('[proxy] session JWT rejected:', error?.code || error?.message || 'invalid');
     return null;
   }
 }
@@ -23,6 +39,7 @@ export async function proxy(req: NextRequest) {
 
   if (pathname.startsWith("/admin")) {
     if (!sessionToken) {
+      console.warn('[proxy] missing session cookie for', pathname);
       return NextResponse.redirect(new URL("/login", req.url));
     }
 
