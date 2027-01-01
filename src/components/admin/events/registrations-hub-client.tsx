@@ -24,6 +24,7 @@ import { Image } from '@/components/image';
 import { cn } from '@/lib/utils';
 import { BentoPagination, usePagination } from '@/components/ui/bento-pagination';
 import type { EventWithStats } from '@/lib/go-client/admin-hub';
+import { fetchGoEventExport } from '@/lib/go-client/events';
 
 export function RegistrationsHubClient({ events }: { events: EventWithStats[] }) {
   const [search, setSearch] = useState('');
@@ -55,7 +56,7 @@ export function RegistrationsHubClient({ events }: { events: EventWithStats[] })
   const handleExport = async (ev: EventWithStats) => {
     setExportingId(ev.id);
     try {
-      const res = await fetch(`/api/admin/events/${encodeURIComponent(ev.id)}/export?format=xlsx`);
+      const res = await fetchGoEventExport(ev.id, 'xlsx');
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
         throw new Error(body?.error || 'Export failed.');

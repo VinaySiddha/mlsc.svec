@@ -31,7 +31,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { useToast } from '@/hooks/use-toast';
-import { deleteEvent } from '@/lib/go-client';
+import { deleteEvent, fetchGoEventExport } from '@/lib/go-client';
 import { ConfirmDeleteDialog } from '@/components/admin/confirm-delete-dialog';
 import { Image } from '@/components/image';
 import { cn } from '@/lib/utils';
@@ -86,7 +86,7 @@ export function EventsTable({ events }: EventsTableProps) {
   const handleExportExcel = async (ev: EventsTableItem) => {
     setExportingId(ev.id);
     try {
-      const res = await fetch(`/api/admin/events/${encodeURIComponent(ev.id)}/export?format=xlsx`);
+      const res = await fetchGoEventExport(ev.id, 'xlsx');
       if (!res.ok) {
         const errBody = await res.json().catch(() => ({}));
         throw new Error(errBody?.error || 'Export failed.');

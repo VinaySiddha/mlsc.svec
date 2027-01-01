@@ -1,7 +1,24 @@
 import papaparse from 'papaparse';
 import { eventFormSchema, registrationSchema } from '@/schemas/event';
-import { goFetch } from './core';
+import { getBrowserCookie, getGoApiBaseUrl, goFetch } from './core';
 import { logActivityAction, logErrorAction } from './operations';
+
+export async function fetchGoEventExport(eventId: string, format: 'xlsx' | 'csv' = 'xlsx'): Promise<Response> {
+  const base = getGoApiBaseUrl();
+  if (!base) {
+    throw new Error('NEXT_PUBLIC_GO_API_URL is not configured.');
+  }
+  const headers = new Headers();
+  const sessionToken = getBrowserCookie('session');
+  if (sessionToken) {
+    headers.set('Authorization', `Bearer ${sessionToken}`);
+  }
+  return fetch(`${base}/v1/admin/events/${encodeURIComponent(eventId)}/export?format=${format}`, {
+    headers,
+    credentials: 'include',
+    cache: 'no-store',
+  });
+}
 
 export async function createEvent(formData: FormData) {
   const values = Object.fromEntries(formData.entries());

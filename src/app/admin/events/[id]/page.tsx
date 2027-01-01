@@ -38,6 +38,7 @@ import {
   checkInRegistrantAction,
   exportEventRegistrationsToCsv,
   deleteEventRegistrationAction,
+  fetchGoEventExport,
 } from '@/lib/go-client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -307,7 +308,7 @@ export default function EventRegistrationsPage({
   const handleExportXlsx = async () => {
     setExporting('xlsx');
     try {
-      const res = await fetch(`/api/admin/events/${encodeURIComponent(eventId)}/export?format=xlsx`);
+      const res = await fetchGoEventExport(eventId, 'xlsx');
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
         throw new Error(body?.error || 'Export failed.');

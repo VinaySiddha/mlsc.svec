@@ -6,7 +6,7 @@ import type { Role } from '@/lib/roles';
 import type { UserProfile } from '@/types/user';
 import { sendEmail } from '@/lib/email';
 import { welcomeEmailTemplate } from '@/lib/email-templates/welcome';
-import { goApiFetch, isGoApiEnabled } from '@/lib/go-api';
+import { goFetch as goApiFetch, isGoApiConfigured as isGoApiEnabled } from '@/lib/go-client/core';
 
 export async function ensureUserProfile(uid: string, profile: {
   displayName: string;
