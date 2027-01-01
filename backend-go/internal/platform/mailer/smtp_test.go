@@ -5,9 +5,12 @@ import (
 	"testing"
 )
 
-func TestBuildMessageSanitizesCRLF(t *testing.T) {
+func TestBuildMessageSanitizesCRLFAndUsesSenderName(t *testing.T) {
 	raw := string(BuildMessage("from@mlsc.svec\r\nBcc: evil@x.com", "to@mlsc.svec\n", "Hello\r\nInjected", "<p>Hi</p>"))
-	if strings.Contains(raw, "Bcc: evil@x.com") && !strings.Contains(raw, "From: from@mlsc.svecBcc:") {
+	if !strings.Contains(raw, `From: "MLSC SVEC" <from@mlsc.svecBcc: evil@x.com>`) {
+		t.Fatalf("expected MLSC SVEC sender display name with sanitized CRLF, got: %q", raw)
+	}
+	if strings.Contains(raw, "\r\nBcc: evil@x.com") {
 		t.Fatalf("CRLF header injection not stripped: %q", raw)
 	}
 	if strings.Contains(raw, "\r\nInjected") {

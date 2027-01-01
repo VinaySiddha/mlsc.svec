@@ -138,6 +138,10 @@ export async function completeOnboarding(formData: FormData) {
     method: 'POST',
     body: JSON.stringify({
       token: parsed.data.token,
+      role: typeof values.role === 'string' ? values.role.trim() : '',
+      categoryId: typeof values.categoryId === 'string' ? values.categoryId.trim() : '',
+      categoryName: typeof values.categoryName === 'string' ? values.categoryName.trim() : '',
+      subDomain: typeof values.subDomain === 'string' ? values.subDomain.trim() : '',
       linkedin: parsed.data.linkedin || '',
     }),
   });
@@ -145,20 +149,54 @@ export async function completeOnboarding(formData: FormData) {
   return { success: true, member: res.data.member };
 }
 
-export async function getTeamMembers() {
-  const res = await goFetch<{ categories: any[]; members: any[] }>('/v1/team');
+export async function bulkImportTeamMembers(payload: {
+  chapter: string;
+  sendEmails: boolean;
+  members: Array<{
+    name: string;
+    email: string;
+    role?: string;
+    categoryId?: string;
+    categoryName?: string;
+    subDomain?: string;
+  }>;
+}) {
+  const res = await goFetch<{
+    success: boolean;
+    imported: number;
+    emailed: number;
+    chapter: string;
+  }>('/v1/admin/team/import', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) return { error: res.error };
+  return res.data;
+}
+
+export async function getTeamMembers(chapter?: string) {
+  const qs = chapter ? `?chapter=${encodeURIComponent(chapter)}` : '';
+  const res = await goFetch<{ categories: any[]; members: any[] }>(`/v1/team${qs}`);
   if (!res.ok) return { error: res.error };
   const cats = res.data.categories || [];
-  const members = res.data.members || [];
+  const members = (res.data.members || []).filter(
+    (m) => !m.status || m.status === 'active'
+  );
   const membersByCategory = cats.map((cat) => ({
     ...cat,
-    members: members.filter((m) => m.categoryId === cat.id || m.categoryName === cat.name),
+    members: members
+      .filter(
+        (m) =>
+          (m.categoryId && m.categoryId === cat.id) ||
+          (!m.categoryId && m.categoryName === cat.name)
+      )
+      .sort((a, b) => (a.order || 0) - (b.order || 0)),
   }));
   return { membersByCategory };
 }
 
 export async function getAllTeamMembersWithCategory() {
-  const adminChapter = (await getCookieValue('admin_chapter')) || '3.0';
+  const adminChapter = (await getCookieValue('admin_chapter')) || '4.0';
   const res = await goFetch<{ members: any[] }>(
     `/v1/admin/team/members?chapter=${encodeURIComponent(adminChapter)}`
   );

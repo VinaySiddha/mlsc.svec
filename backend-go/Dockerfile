@@ -7,7 +7,7 @@ ARG TARGET=./cmd/api
 
 RUN apk add --no-cache ca-certificates git
 
-COPY go.mod ./
+COPY go.mod go.sum ./
 RUN go mod download
 
 COPY . .
@@ -18,6 +18,7 @@ WORKDIR /
 COPY --from=builder /mlsc-service /mlsc-service
 
 ENV PORT=8080
+ENV APP_ENV=production
 EXPOSE 8080
 
 USER nonroot:nonroot

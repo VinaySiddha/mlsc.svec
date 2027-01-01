@@ -117,6 +117,56 @@ export async function getLogsAction(type?: 'activity' | 'error', limitCount = 50
   return { logs: logs.slice(0, limitCount) };
 }
 
+export interface UnifiedLogEntry {
+  id: string;
+  source: string;
+  category: string;
+  severity: 'info' | 'warning' | 'error' | string;
+  title: string;
+  details?: string;
+  actor?: string;
+  email?: string;
+  status?: string;
+  timestamp: string;
+  meta?: Record<string, any>;
+}
+
+export async function getUnifiedLogsAction(params?: {
+  category?: string;
+  severity?: string;
+  search?: string;
+  limit?: number;
+}): Promise<{
+  logs: UnifiedLogEntry[];
+  counts: Record<string, number>;
+  totalMatch: number;
+  generatedAt?: string;
+  error?: string;
+}> {
+  const qs = new URLSearchParams();
+  if (params?.category && params.category !== 'all') qs.set('category', params.category);
+  if (params?.severity && params.severity !== 'all') qs.set('severity', params.severity);
+  if (params?.search) qs.set('search', params.search);
+  if (params?.limit) qs.set('limit', String(params.limit));
+
+  const res = await goFetch<{
+    logs: UnifiedLogEntry[];
+    counts: Record<string, number>;
+    totalMatch: number;
+    generatedAt: string;
+  }>(`/v1/admin/operations/logs${qs.toString() ? `?${qs.toString()}` : ''}`);
+
+  if (!res.ok) {
+    return { logs: [], counts: { total: 0 }, totalMatch: 0, error: res.error };
+  }
+  return {
+    logs: res.data.logs || [],
+    counts: res.data.counts || { total: 0 },
+    totalMatch: res.data.totalMatch ?? 0,
+    generatedAt: res.data.generatedAt,
+  };
+}
+
 export async function getBugReportsAction(limitCount = 50) {
   const res = await goFetch<{ items: any[] }>('/v1/admin/operations/bugs');
   if (!res.ok) return { bugReports: [], error: res.error };

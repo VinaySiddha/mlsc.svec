@@ -89,7 +89,24 @@ export async function getApplications(params: {
     `/v1/admin/applications${qs.toString() ? `?${qs.toString()}` : ''}`
   );
   if (!res.ok) {
-    return { applications: [], totalCount: 0, error: res.error };
+    return {
+      applications: [],
+      totalCount: 0,
+      totalApplications: 0,
+      currentPage: 1,
+      hasNextPage: false,
+      filterCounts: {
+        total: 0,
+        attended: 0,
+        manualSelected: 0,
+        aiRecommended: 0,
+        statuses: {},
+        branches: {},
+        years: {},
+        domains: {},
+      },
+      error: res.error,
+    };
   }
   let apps = res.data.applications || [];
   if (params.panelDomain) {
@@ -97,17 +114,79 @@ export async function getApplications(params: {
       (a) => a.technicalDomain === params.panelDomain || a.nonTechnicalDomain === params.panelDomain
     );
   }
+  const isAiRec = (a: any) => {
+    const aiScore =
+      a.aiRatings?.overall ??
+      (a.ratings && !a.manualRatings && a.status === 'Received' ? a.ratings.overall : 0);
+    return a.isAiRecommended !== undefined
+      ? Boolean(a.isAiRecommended)
+      : a.aiRatings
+      ? a.aiRatings.overall >= 3.5
+      : aiScore >= 3.5;
+  };
+  const isManualSel = (a: any) => {
+    const rawManualScore =
+      a.manualRatings?.overall ??
+      (a.ratings && a.aiRatings && a.ratings.overall !== a.aiRatings.overall
+        ? a.ratings.overall
+        : a.interviewAttended && a.status !== 'Received'
+        ? a.ratings?.overall ?? 0
+        : 0);
+    const hasHumanRated = rawManualScore > 0 && (a.interviewAttended || a.status !== 'Received');
+    return Boolean(a.isManualSelected ?? (hasHumanRated ? a.isRecommended ?? false : false));
+  };
+
   if (params.selectionFilter === 'recommended') {
     apps = apps.filter((a) => Boolean(a.isRecommended));
+  } else if (params.selectionFilter === 'ai') {
+    apps = apps.filter(isAiRec);
+  } else if (params.selectionFilter === 'manual') {
+    apps = apps.filter(isManualSel);
   }
+  apps.sort(
+    (a, b) =>
+      new Date(b.submittedAt || 0).getTime() - new Date(a.submittedAt || 0).getTime()
+  );
+
+  const filterCounts = {
+    total: apps.length,
+    attended: 0,
+    manualSelected: 0,
+    aiRecommended: 0,
+    statuses: {} as Record<string, number>,
+    branches: {} as Record<string, number>,
+    years: {} as Record<string, number>,
+    domains: {} as Record<string, number>,
+  };
+  for (const a of apps) {
+    if (a.interviewAttended) filterCounts.attended += 1;
+    if (isAiRec(a)) filterCounts.aiRecommended += 1;
+    if (isManualSel(a)) filterCounts.manualSelected += 1;
+    const st = a.status || 'Received';
+    filterCounts.statuses[st] = (filterCounts.statuses[st] || 0) + 1;
+    if (a.branch) filterCounts.branches[a.branch] = (filterCounts.branches[a.branch] || 0) + 1;
+    if (a.yearOfStudy) filterCounts.years[a.yearOfStudy] = (filterCounts.years[a.yearOfStudy] || 0) + 1;
+    if (a.technicalDomain) filterCounts.domains[a.technicalDomain] = (filterCounts.domains[a.technicalDomain] || 0) + 1;
+    if (a.nonTechnicalDomain) filterCounts.domains[a.nonTechnicalDomain] = (filterCounts.domains[a.nonTechnicalDomain] || 0) + 1;
+  }
+
   const totalCount = apps.length;
   const pageNum = Math.max(1, parseInt(params.page || '1', 10) || 1);
   const limitNum = params.fetchAll ? totalCount || 1 : Math.max(1, parseInt(params.limit || '20', 10) || 20);
+  const hasNextPage = !params.fetchAll && pageNum * limitNum < totalCount;
   if (!params.fetchAll) {
     const start = (pageNum - 1) * limitNum;
     apps = apps.slice(start, start + limitNum);
   }
-  return { applications: apps, totalCount, lastVisibleId: apps[apps.length - 1]?.id || null };
+  return {
+    applications: apps,
+    totalCount,
+    totalApplications: totalCount,
+    currentPage: pageNum,
+    hasNextPage,
+    filterCounts,
+    lastVisibleId: apps[apps.length - 1]?.id || null,
+  };
 }
 
 export async function getApplicationById(id: string) {
@@ -258,7 +337,7 @@ export async function exportRegisteredExcelToCsv(filters: any) {
 }
 
 export async function getAnalyticsData(panelDomain?: string) {
-  const adminChapter = (await getCookieValue('admin_chapter')) || '3.0';
+  const adminChapter = (await getCookieValue('admin_chapter')) || '4.0';
   const qs = new URLSearchParams({ chapter: adminChapter });
   if (panelDomain) qs.set('panelDomain', panelDomain);
   const res = await goFetch<any>(`/v1/admin/applications/analytics?${qs.toString()}`);
@@ -267,7 +346,7 @@ export async function getAnalyticsData(panelDomain?: string) {
 }
 
 export async function getInterviewAnalyticsData() {
-  const adminChapter = (await getCookieValue('admin_chapter')) || '3.0';
+  const adminChapter = (await getCookieValue('admin_chapter')) || '4.0';
   const res = await goFetch<{ analytics: any }>(
     `/v1/admin/applications/interview-analytics?chapter=${encodeURIComponent(adminChapter)}`
   );

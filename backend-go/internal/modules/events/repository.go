@@ -3,6 +3,7 @@ package events
 import (
 	"context"
 	"fmt"
+	"sort"
 	"time"
 
 	"cloud.google.com/go/firestore"
@@ -21,7 +22,8 @@ func NewRepository(fs *firestore.Client) *Repository {
 }
 
 func (r *Repository) ListEvents(ctx context.Context) ([]Event, error) {
-	it := r.fs.Collection("events").OrderBy("date", firestore.Desc).Documents(ctx)
+	// Read all events without OrderBy so documents with missing/mixed date types aren't skipped.
+	it := r.fs.Collection("events").Documents(ctx)
 	defer it.Stop()
 
 	out := make([]Event, 0)
@@ -35,6 +37,9 @@ func (r *Repository) ListEvents(ctx context.Context) ([]Event, error) {
 		}
 		out = append(out, mapEvent(doc.Ref.ID, doc.Data()))
 	}
+	sort.Slice(out, func(i, j int) bool {
+		return out[i].Date > out[j].Date
+	})
 	return out, nil
 }
 
@@ -155,22 +160,34 @@ func (r *Repository) SetCheckIn(ctx context.Context, eventID, regID string, chec
 }
 
 func mapEvent(id string, d map[string]any) Event {
-	return Event{
-		ID:                id,
-		Title:             fsutil.DefaultStr(fsutil.Str(d, "title"), "Untitled Event"),
-		Description:       fsutil.Str(d, "description"),
-		Category:          fsutil.DefaultStr(fsutil.Str(d, "category"), "Workshop"),
-		Date:              fsutil.ISO(d, "date"),
-		Time:              fsutil.Str(d, "time"),
-		Venue:             fsutil.Str(d, "venue"),
-		EventLink:         fsutil.Str(d, "eventLink"),
-		FeedbackLink:      fsutil.Str(d, "feedbackLink"),
-		BannerImage:       fsutil.Str(d, "bannerImage"),
-		ListImage:         fsutil.Str(d, "listImage"),
-		RegistrationOpen:  fsutil.Bool(d, "registrationOpen"),
-		RegistrationLimit: fsutil.Int(d, "registrationLimit"),
-		RegistrationFee:   fsutil.Int(d, "registrationFee"),
+	ev := Event{
+		ID:                   id,
+		Title:                fsutil.DefaultStr(fsutil.Str(d, "title"), "Untitled Event"),
+		Description:          fsutil.Str(d, "description"),
+		Category:             fsutil.DefaultStr(fsutil.Str(d, "category"), "Workshop"),
+		Date:                 fsutil.ISO(d, "date"),
+		Time:                 fsutil.Str(d, "time"),
+		Venue:                fsutil.Str(d, "venue"),
+		EventLink:            fsutil.Str(d, "eventLink"),
+		FeedbackLink:         fsutil.Str(d, "feedbackLink"),
+		BannerImage:          fsutil.Str(d, "bannerImage"),
+		ListImage:            fsutil.Str(d, "listImage"),
+		RegistrationDeadline: fsutil.ISO(d, "registrationDeadline"),
+		SeatLimits:           d["seatLimits"],
+		RegistrationOpen:     fsutil.Bool(d, "registrationOpen"),
+		RegistrationLimit:    fsutil.Int(d, "registrationLimit"),
+		RegistrationFee:      fsutil.Int(d, "registrationFee"),
 	}
+	if imgs, ok := d["highlightImages"].([]any); ok {
+		ev.HighlightImages = imgs
+	}
+	if spk, ok := d["speakers"].([]any); ok {
+		ev.Speakers = spk
+	}
+	if tl, ok := d["timeline"].([]any); ok {
+		ev.Timeline = tl
+	}
+	return ev
 }
 
 func mapRegistration(id string, d map[string]any) Registration {

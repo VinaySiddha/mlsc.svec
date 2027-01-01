@@ -2,7 +2,7 @@
 'use client'
 
 import { useState, useEffect, use } from "react";
-import { getTeamMemberByToken, completeOnboarding } from "@/lib/go-client";
+import { getTeamMemberByToken, completeOnboarding, getTeamCategories } from "@/lib/go-client";
 import { OnboardingForm } from "@/components/onboarding-form";
 import { MLSCLogo } from "@/components/icons";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -20,6 +20,7 @@ export default function OnboardingPage({ params }: OnboardingPageProps) {
   const token = resolvedParams.token;
   const [step, setStep] = useState('loading');
   const [memberData, setMemberData] = useState<any>(null);
+  const [categories, setCategories] = useState<any[]>([]);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -30,7 +31,11 @@ export default function OnboardingPage({ params }: OnboardingPageProps) {
         return;
       }
       
-      const { member, error } = await getTeamMemberByToken(token);
+      const [{ member, error }, catRes] = await Promise.all([
+        getTeamMemberByToken(token),
+        getTeamCategories(),
+      ]);
+      if (catRes.categories) setCategories(catRes.categories);
       
       if (error || !member) {
         setError(error || "This onboarding link is either invalid or has expired.");
@@ -137,7 +142,13 @@ export default function OnboardingPage({ params }: OnboardingPageProps) {
                       </CardDescription>
                   </CardHeader>
                   <CardContent>
-                      <OnboardingForm onComplete={handleOnboardingComplete} />
+                      <OnboardingForm
+                        initialRole={memberData.role || ''}
+                        initialCategoryId={memberData.categoryId || ''}
+                        initialSubDomain={memberData.subDomain || ''}
+                        categories={categories}
+                        onComplete={handleOnboardingComplete}
+                      />
                   </CardContent>
               </Card>
           </main>

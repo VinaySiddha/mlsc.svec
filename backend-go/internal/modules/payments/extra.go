@@ -14,6 +14,8 @@ import (
 	"github.com/VinaySiddha/mlsc.svec/backend-go/internal/platform/fsutil"
 	"github.com/VinaySiddha/mlsc.svec/backend-go/internal/platform/httpx"
 	"github.com/VinaySiddha/mlsc.svec/backend-go/internal/platform/mailer"
+	"github.com/VinaySiddha/mlsc.svec/backend-go/internal/platform/middleware"
+	"github.com/VinaySiddha/mlsc.svec/backend-go/internal/platform/roles"
 	"github.com/go-chi/chi/v5"
 	"google.golang.org/api/iterator"
 	"google.golang.org/grpc/codes"
@@ -367,7 +369,20 @@ func (m *Module) refundMLSCPayment(w http.ResponseWriter, r *http.Request) {
 }
 
 func (m *Module) listMLSCPayments(w http.ResponseWriter, r *http.Request) {
+	user, ok := middleware.UserFromContext(r.Context())
+	if !ok {
+		httpx.Error(w, http.StatusUnauthorized, "Unauthorized.")
+		return
+	}
+	isFullAdmin := user.Role == roles.SuperAdmin || user.Role == roles.Admin
 	email := strings.TrimSpace(r.URL.Query().Get("email"))
+	if !isFullAdmin {
+		if user.Email == "" {
+			httpx.Error(w, http.StatusForbidden, "Forbidden.")
+			return
+		}
+		email = user.Email
+	}
 	it := m.fs.Collection("mlsc_payments").Limit(300).Documents(r.Context())
 	defer it.Stop()
 	out := make([]map[string]any, 0)

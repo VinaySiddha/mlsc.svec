@@ -149,7 +149,7 @@ func (m *Module) hiringStatus(w http.ResponseWriter, r *http.Request) {
 	}
 
 	currentCount := 0
-	it := m.fs.Collection("applications").Where("isArchived", "==", false).Documents(ctx)
+	it := m.fs.Collection("applications").Documents(ctx)
 	for {
 		doc, err := it.Next()
 		if err == iterator.Done {
@@ -158,7 +158,11 @@ func (m *Module) hiringStatus(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			break
 		}
-		if fsutil.DefaultStr(fsutil.Str(doc.Data(), "chapter"), "3.0") == activeChapter {
+		d := doc.Data()
+		if fsutil.Bool(d, "isArchived") {
+			continue
+		}
+		if fsutil.DefaultStr(fsutil.Str(d, "chapter"), "3.0") == activeChapter {
 			currentCount++
 		}
 	}
@@ -491,9 +495,9 @@ func (m *Module) hiredList(w http.ResponseWriter, r *http.Request) {
 
 func (m *Module) interviewAnalytics(w http.ResponseWriter, r *http.Request) {
 	chapter := r.URL.Query().Get("chapter")
-	it := m.fs.Collection("applications").Where("isArchived", "==", false).Documents(r.Context())
+	ctx := r.Context()
+	it := m.fs.Collection("applications").Documents(ctx)
 	defer it.Stop()
-
 	domainStats := map[string]map[string]int{}
 	total, interviewed, recommended, hired := 0, 0, 0, 0
 	for {
@@ -506,7 +510,10 @@ func (m *Module) interviewAnalytics(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		d := doc.Data()
-		if chapter != "" && fsutil.DefaultStr(fsutil.Str(d, "chapter"), "3.0") != chapter {
+		if fsutil.Bool(d, "isArchived") {
+			continue
+		}
+		if chapter != "" && chapter != "all" && fsutil.DefaultStr(fsutil.Str(d, "chapter"), "3.0") != chapter {
 			continue
 		}
 		total++

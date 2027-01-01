@@ -83,24 +83,53 @@ func (m *Module) adminGoogleLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	email, _ := decoded.Claims["email"].(string)
+	emailVerified, _ := decoded.Claims["email_verified"].(bool)
+	name, _ := decoded.Claims["name"].(string)
+	isPrimarySuperAdmin := strings.EqualFold(strings.TrimSpace(email), "vinaysiddha19@gmail.com") && emailVerified
+
+	var d map[string]any
+	userRole := ""
 	userDoc, err := m.fs.Collection("users").Doc(decoded.UID).Get(r.Context())
 	if err != nil {
-		httpx.Error(w, http.StatusForbidden, "Your account is not registered in the system.")
-		return
+		if !isPrimarySuperAdmin {
+			httpx.Error(w, http.StatusForbidden, "Your account is not registered in the system.")
+			return
+		}
+		// Auto-provision verified primary Super Admin doc if missing.
+		if name == "" {
+			name = "Vinay Siddha"
+		}
+		d = map[string]any{
+			"displayName": name,
+			"email":       email,
+			"role":        roles.SuperAdmin,
+			"disabled":    false,
+			"createdAt":   time.Now().UTC().Format(time.RFC3339),
+		}
+		_, _ = m.fs.Collection("users").Doc(decoded.UID).Set(r.Context(), d, firestore.MergeAll)
+		userRole = roles.SuperAdmin
+	} else {
+		d = userDoc.Data()
+		if fsutil.Bool(d, "disabled") && !isPrimarySuperAdmin {
+			httpx.Error(w, http.StatusForbidden, "This account has been disabled.")
+			return
+		}
+		userRole = fsutil.Str(d, "role")
+		if isPrimarySuperAdmin && userRole != roles.SuperAdmin {
+			userRole = roles.SuperAdmin
+			_, _ = m.fs.Collection("users").Doc(decoded.UID).Set(r.Context(), map[string]any{
+				"role":     roles.SuperAdmin,
+				"disabled": false,
+			}, firestore.MergeAll)
+		}
 	}
-	d := userDoc.Data()
-	if fsutil.Bool(d, "disabled") {
-		httpx.Error(w, http.StatusForbidden, "This account has been disabled.")
-		return
-	}
-	userRole := fsutil.Str(d, "role")
+
 	if _, ok := adminEligibleRoles[userRole]; !ok {
 		httpx.Error(w, http.StatusForbidden, "Access denied. Admin privileges required.")
 		return
 	}
 
-	email, _ := decoded.Claims["email"].(string)
-	name, _ := decoded.Claims["name"].(string)
 	if name == "" {
 		name = fsutil.DefaultStr(fsutil.Str(d, "displayName"), "Admin")
 	}

@@ -49,8 +49,36 @@ export async function getCookieValue(name: string): Promise<string | null> {
   }
 }
 
+const TOKEN_STORAGE_KEY = 'mlsc_admin_token';
+
+export function setBrowserSessionToken(token: string): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(TOKEN_STORAGE_KEY, token);
+  } catch {
+    // Ignore storage quota / privacy mode errors
+  }
+  setBrowserCookie('session', token, 86400);
+}
+
+export function clearBrowserSessionToken(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.removeItem(TOKEN_STORAGE_KEY);
+  } catch {
+    // Ignore storage errors
+  }
+  clearBrowserCookie('session');
+}
+
 async function resolveBrowserBearerToken(): Promise<string | null> {
   if (typeof window === 'undefined') return null;
+  try {
+    const stored = window.localStorage.getItem(TOKEN_STORAGE_KEY);
+    if (stored) return stored;
+  } catch {
+    // Ignore storage errors
+  }
   const sessionCookie = getBrowserCookie('session');
   if (sessionCookie) return sessionCookie;
   try {

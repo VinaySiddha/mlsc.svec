@@ -23,7 +23,7 @@ export default async function AdminLayout({
 
   const cookieStore = await cookies();
   const adminChapter =
-    cookieStore.get('admin_chapter')?.value || settings?.activeChapter || '3.0';
+    cookieStore.get('admin_chapter')?.value || settings?.activeChapter || '4.0';
 
   // Shallow-clone to avoid mutating a potentially frozen cached object
   const rawChapters =
@@ -33,7 +33,7 @@ export default async function AdminLayout({
     chaptersMap['3.0'] = { isHiringOpen: false, isTeamVisible: true };
   }
   if (!chaptersMap['4.0']) {
-    chaptersMap['4.0'] = { isHiringOpen: true, isTeamVisible: true };
+    chaptersMap['4.0'] = { isHiringOpen: false, isTeamVisible: true };
   }
   const chapters = Object.keys(chaptersMap).sort();
 

@@ -74,7 +74,7 @@ export default async function AdminPage() {
   ]);
 
   const cookieStore = await cookies();
-  const adminChapter = cookieStore.get('admin_chapter')?.value || settingsResult.settings?.activeChapter || '3.0';
+  const adminChapter = cookieStore.get('admin_chapter')?.value || settingsResult.settings?.activeChapter || '4.0';
 
   const appsResult = await getApplications({ fetchAll: true, chapter: adminChapter });
 

@@ -2,6 +2,7 @@ package team
 
 import (
 	"net/http"
+	"sort"
 
 	"cloud.google.com/go/firestore"
 	"github.com/VinaySiddha/mlsc.svec/backend-go/internal/app"
@@ -26,8 +27,11 @@ type Member struct {
 	ID           string `json:"id"`
 	Name         string `json:"name"`
 	Role         string `json:"role"`
+	CategoryID   string `json:"categoryId,omitempty"`
 	CategoryName string `json:"categoryName,omitempty"`
 	SubDomain    string `json:"subDomain,omitempty"`
+	Chapter      string `json:"chapter,omitempty"`
+	Order        int    `json:"order,omitempty"`
 	Image        string `json:"image,omitempty"`
 	LinkedIn     string `json:"linkedin,omitempty"`
 	Status       string `json:"status,omitempty"`
@@ -57,6 +61,7 @@ func (m *Module) RegisterRoutes(r app.Routers, _ *middleware.Authenticator) {
 		adm.Delete("/team/categories/{id}", m.deleteCategory)
 		adm.Get("/team/members", m.listAdminMembers)
 		adm.Post("/team/invite", m.inviteMember)
+		adm.Post("/team/import", m.bulkImportMembers)
 		adm.Put("/team/members/{id}", m.updateMember)
 		adm.Delete("/team/{id}", m.deleteMember)
 		adm.Post("/team/members/{id}/resend-invite", m.resendInvite)
@@ -68,7 +73,8 @@ func (m *Module) RegisterRoutes(r app.Routers, _ *middleware.Authenticator) {
 
 func (m *Module) listPublic(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	catIt := m.fs.Collection("teamCategories").OrderBy("order", firestore.Asc).Documents(ctx)
+	// Fetch without OrderBy so categories missing `order` aren't dropped or errored by Firestore.
+	catIt := m.fs.Collection("teamCategories").Documents(ctx)
 	defer catIt.Stop()
 	cats := make([]Category, 0)
 	for {
@@ -89,7 +95,14 @@ func (m *Module) listPublic(w http.ResponseWriter, r *http.Request) {
 			Order:       fsutil.Int(d, "order"),
 		})
 	}
+	sort.Slice(cats, func(i, j int) bool {
+		if cats[i].Order == cats[j].Order {
+			return cats[i].Name < cats[j].Name
+		}
+		return cats[i].Order < cats[j].Order
+	})
 
+	chapterFilter := r.URL.Query().Get("chapter")
 	memIt := m.fs.Collection("teamMembers").Documents(ctx)
 	defer memIt.Stop()
 	members := make([]Member, 0)
@@ -103,13 +116,20 @@ func (m *Module) listPublic(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		d := doc.Data()
-		// Exclude private member email from public roster
+		ch := fsutil.DefaultStr(fsutil.Str(d, "chapter"), "3.0")
+		if chapterFilter != "" && chapterFilter != "all" && ch != chapterFilter {
+			continue
+		}
+		// Exclude private member email from public roster; include categoryId & chapter for grouping.
 		members = append(members, Member{
 			ID:           doc.Ref.ID,
 			Name:         fsutil.Str(d, "name"),
 			Role:         fsutil.Str(d, "role"),
+			CategoryID:   fsutil.Str(d, "categoryId"),
 			CategoryName: fsutil.Str(d, "categoryName"),
 			SubDomain:    fsutil.Str(d, "subDomain"),
+			Chapter:      ch,
+			Order:        fsutil.Int(d, "order"),
 			Image:        fsutil.Str(d, "image"),
 			LinkedIn:     fsutil.Str(d, "linkedin"),
 			Status:       fsutil.Str(d, "status"),

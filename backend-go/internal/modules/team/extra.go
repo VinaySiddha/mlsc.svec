@@ -4,6 +4,7 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"net/http"
+	"sort"
 	"strings"
 	"time"
 
@@ -30,7 +31,7 @@ func newToken() string {
 }
 
 func (m *Module) listCategories(w http.ResponseWriter, r *http.Request) {
-	it := m.fs.Collection("teamCategories").OrderBy("order", firestore.Asc).Documents(r.Context())
+	it := m.fs.Collection("teamCategories").Documents(r.Context())
 	defer it.Stop()
 	out := make([]map[string]any, 0)
 	for {
@@ -46,6 +47,9 @@ func (m *Module) listCategories(w http.ResponseWriter, r *http.Request) {
 		d["id"] = doc.Ref.ID
 		out = append(out, d)
 	}
+	sort.Slice(out, func(i, j int) bool {
+		return fsutil.Int(out[i], "order") < fsutil.Int(out[j], "order")
+	})
 	httpx.JSON(w, http.StatusOK, map[string]any{"categories": out})
 }
 
@@ -237,9 +241,13 @@ func (m *Module) getByToken(w http.ResponseWriter, r *http.Request) {
 
 func (m *Module) completeOnboarding(w http.ResponseWriter, r *http.Request) {
 	var body struct {
-		Token    string `json:"token"`
-		LinkedIn string `json:"linkedin"`
-		Image    string `json:"image"`
+		Token        string `json:"token"`
+		Role         string `json:"role"`
+		CategoryID   string `json:"categoryId"`
+		CategoryName string `json:"categoryName"`
+		SubDomain    string `json:"subDomain"`
+		LinkedIn     string `json:"linkedin"`
+		Image        string `json:"image"`
 	}
 	if err := httpx.DecodeJSON(w, r, &body, 16<<10); err != nil || strings.TrimSpace(body.Token) == "" {
 		httpx.Error(w, http.StatusBadRequest, "Onboarding token is required.")
@@ -258,6 +266,18 @@ func (m *Module) completeOnboarding(w http.ResponseWriter, r *http.Request) {
 		"onboardingToken": firestore.Delete,
 		"updatedAt":       time.Now().UTC().Format(time.RFC3339),
 	}
+	if strings.TrimSpace(body.Role) != "" {
+		updates["role"] = strings.TrimSpace(body.Role)
+	}
+	if strings.TrimSpace(body.CategoryID) != "" {
+		updates["categoryId"] = strings.TrimSpace(body.CategoryID)
+	}
+	if strings.TrimSpace(body.CategoryName) != "" {
+		updates["categoryName"] = strings.TrimSpace(body.CategoryName)
+	}
+	if strings.TrimSpace(body.SubDomain) != "" {
+		updates["subDomain"] = strings.TrimSpace(body.SubDomain)
+	}
 	if body.LinkedIn != "" {
 		updates["linkedin"] = body.LinkedIn
 	}
@@ -271,6 +291,11 @@ func (m *Module) completeOnboarding(w http.ResponseWriter, r *http.Request) {
 	d := doc.Data()
 	d["id"] = doc.Ref.ID
 	d["status"] = "active"
+	for k, v := range updates {
+		if k != "onboardingToken" {
+			d[k] = v
+		}
+	}
 	delete(d, "onboardingToken")
 	if m.mail != nil && m.mail.Configured() {
 		if email := fsutil.Str(d, "email"); email != "" {
@@ -278,12 +303,80 @@ func (m *Module) completeOnboarding(w http.ResponseWriter, r *http.Request) {
 			role := fsutil.Str(d, "role")
 			profileURL := "https://mlscsvec.com/id/" + doc.Ref.ID
 			go func() {
-				subj, body := mailer.OnboardingCompletedEmail(name, role, profileURL)
-				_ = m.mail.SendHTML(email, subj, body)
+				subj, htmlBody := mailer.OnboardingCompletedEmail(name, role, profileURL)
+				_ = m.mail.SendHTML(email, subj, htmlBody)
 			}()
 		}
 	}
 	httpx.JSON(w, http.StatusOK, map[string]any{"success": true, "member": d})
+}
+
+func (m *Module) bulkImportMembers(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		Chapter    string `json:"chapter"`
+		SendEmails bool   `json:"sendEmails"`
+		Members    []struct {
+			Name         string `json:"name"`
+			Email        string `json:"email"`
+			Role         string `json:"role"`
+			CategoryID   string `json:"categoryId"`
+			CategoryName string `json:"categoryName"`
+			SubDomain    string `json:"subDomain"`
+		} `json:"members"`
+	}
+	if err := httpx.DecodeJSON(w, r, &req, 256<<10); err != nil || len(req.Members) == 0 {
+		httpx.Error(w, http.StatusBadRequest, "Provide at least one member to import.")
+		return
+	}
+	chapter := strings.TrimSpace(req.Chapter)
+	if chapter == "" {
+		chapter = "4.0"
+	}
+	ctx := r.Context()
+	now := time.Now().UTC().Format(time.RFC3339)
+	imported := 0
+	emailed := 0
+	for _, mem := range req.Members {
+		name := strings.TrimSpace(mem.Name)
+		email := strings.TrimSpace(strings.ToLower(mem.Email))
+		if name == "" || email == "" {
+			continue
+		}
+		tok := newToken()
+		role := strings.TrimSpace(mem.Role)
+		if role == "" {
+			role = "Member"
+		}
+		docData := map[string]any{
+			"name":            name,
+			"email":           email,
+			"role":            role,
+			"categoryId":      strings.TrimSpace(mem.CategoryID),
+			"categoryName":    strings.TrimSpace(mem.CategoryName),
+			"subDomain":       strings.TrimSpace(mem.SubDomain),
+			"chapter":         chapter,
+			"status":          "pending",
+			"onboardingToken": tok,
+			"createdAt":       now,
+		}
+		if _, _, err := m.fs.Collection("teamMembers").Add(ctx, docData); err != nil {
+			continue
+		}
+		imported++
+		if req.SendEmails && m.mail != nil && m.mail.Configured() {
+			link := "https://mlscsvec.com/onboard/" + tok
+			subj, htmlBody := mailer.TeamInviteEmail(name, role, chapter, link, false)
+			if err := m.mail.SendHTML(email, subj, htmlBody); err == nil {
+				emailed++
+			}
+		}
+	}
+	httpx.JSON(w, http.StatusCreated, map[string]any{
+		"success":  true,
+		"imported": imported,
+		"emailed":  emailed,
+		"chapter":  chapter,
+	})
 }
 
 func (m *Module) resendInvite(w http.ResponseWriter, r *http.Request) {

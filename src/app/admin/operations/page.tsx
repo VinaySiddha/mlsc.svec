@@ -8,10 +8,10 @@ export default async function OperationsPage() {
   const headersList = await headers();
   const userRole = headersList.get('X-User-Role');
 
-  // Restrict to superadmin
-  if (userRole !== ROLES.SUPER_ADMIN) {
+  // Restrict to full admins
+  if (userRole !== ROLES.SUPER_ADMIN && userRole !== 'admin') {
     redirect('/admin');
   }
 
-  redirect('/admin/operations/activity');
+  redirect('/admin/operations/logs');
 }

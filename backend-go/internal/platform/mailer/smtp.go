@@ -35,10 +35,14 @@ func sanitizeHeader(s string) string {
 	return strings.TrimSpace(r.Replace(s))
 }
 
-// BuildMessage constructs an RFC 5322 HTML email message safely.
+const DefaultSenderName = "MLSC SVEC"
+
+// BuildMessage constructs an RFC 5322 HTML email message with "MLSC SVEC" as the display name.
 func BuildMessage(from, to, subject, htmlBody string) []byte {
+	cleanFrom := sanitizeHeader(from)
+	fromHeader := fmt.Sprintf(`"%s" <%s>`, DefaultSenderName, cleanFrom)
 	headers := []string{
-		"From: " + sanitizeHeader(from),
+		"From: " + fromHeader,
 		"To: " + sanitizeHeader(to),
 		"Subject: " + sanitizeHeader(subject),
 		"MIME-Version: 1.0",

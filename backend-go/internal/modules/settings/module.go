@@ -1,11 +1,13 @@
 package settings
 
 import (
+	"context"
 	"net/http"
 	"time"
 
 	"cloud.google.com/go/firestore"
 	"github.com/VinaySiddha/mlsc.svec/backend-go/internal/app"
+	"github.com/VinaySiddha/mlsc.svec/backend-go/internal/platform/fsutil"
 	"github.com/VinaySiddha/mlsc.svec/backend-go/internal/platform/httpx"
 	"github.com/VinaySiddha/mlsc.svec/backend-go/internal/platform/middleware"
 	"github.com/VinaySiddha/mlsc.svec/backend-go/internal/platform/roles"
@@ -45,7 +47,8 @@ func (m *Module) getPublic(w http.ResponseWriter, r *http.Request) {
 	if data == nil {
 		data = defaultGlobalSettings()
 	}
-	httpx.JSON(w, http.StatusOK, map[string]any{"settings": data})
+	counts := m.getChapterCounts(r.Context())
+	httpx.JSON(w, http.StatusOK, map[string]any{"settings": data, "chapterCounts": counts})
 }
 
 func (m *Module) getGlobal(w http.ResponseWriter, r *http.Request) {
@@ -57,7 +60,8 @@ func (m *Module) getGlobal(w http.ResponseWriter, r *http.Request) {
 	if data == nil {
 		data = defaultGlobalSettings()
 	}
-	httpx.JSON(w, http.StatusOK, map[string]any{"settings": data})
+	counts := m.getChapterCounts(r.Context())
+	httpx.JSON(w, http.StatusOK, map[string]any{"settings": data, "chapterCounts": counts})
 }
 
 type updateChapterReq struct {
@@ -73,22 +77,49 @@ func (m *Module) updateChapter(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusBadRequest, "Valid chapter is required.")
 		return
 	}
-	updates := []firestore.Update{{Path: "updatedAt", Value: time.Now().UTC().Format(time.RFC3339)}}
-	prefix := "chapters." + req.Chapter + "."
+	chMap := map[string]any{}
 	if req.IsHiringOpen != nil {
-		updates = append(updates, firestore.Update{Path: prefix + "isHiringOpen", Value: *req.IsHiringOpen})
+		chMap["isHiringOpen"] = *req.IsHiringOpen
 	}
 	if req.IsTeamVisible != nil {
-		updates = append(updates, firestore.Update{Path: prefix + "isTeamVisible", Value: *req.IsTeamVisible})
+		chMap["isTeamVisible"] = *req.IsTeamVisible
 	}
 	if req.RegistrationLimit != nil {
-		updates = append(updates, firestore.Update{Path: prefix + "registrationLimit", Value: *req.RegistrationLimit})
+		chMap["registrationLimit"] = *req.RegistrationLimit
 	}
-	if _, err := m.fs.Collection("settings").Doc("global").Update(r.Context(), updates); err != nil {
+	payload := map[string]any{
+		"updatedAt": time.Now().UTC().Format(time.RFC3339),
+		"chapters": map[string]any{
+			req.Chapter: chMap,
+		},
+	}
+	if _, err := m.fs.Collection("settings").Doc("global").Set(r.Context(), payload, firestore.MergeAll); err != nil {
 		httpx.Error(w, http.StatusInternalServerError, "Failed to update chapter settings.")
 		return
 	}
 	httpx.JSON(w, http.StatusOK, map[string]any{"success": true})
+}
+
+func (m *Module) getChapterCounts(ctx context.Context) map[string]int {
+	counts := map[string]int{}
+	it := m.fs.Collection("applications").Documents(ctx)
+	defer it.Stop()
+	for {
+		doc, err := it.Next()
+		if err == iterator.Done {
+			break
+		}
+		if err != nil {
+			break
+		}
+		d := doc.Data()
+		if fsutil.Bool(d, "isArchived") {
+			continue
+		}
+		ch := fsutil.DefaultStr(fsutil.Str(d, "chapter"), "3.0")
+		counts[ch]++
+	}
+	return counts
 }
 
 type activeChapterReq struct {
@@ -144,10 +175,10 @@ func (m *Module) readDoc(r *http.Request, id string) (map[string]any, error) {
 
 func defaultGlobalSettings() map[string]any {
 	return map[string]any{
-		"activeChapter": "3.0",
+		"activeChapter": "4.0",
 		"chapters": map[string]any{
 			"3.0": map[string]any{"isHiringOpen": false, "isTeamVisible": true, "registrationLimit": 0},
-			"4.0": map[string]any{"isHiringOpen": true, "isTeamVisible": true, "registrationLimit": 0},
+			"4.0": map[string]any{"isHiringOpen": false, "isTeamVisible": true, "registrationLimit": 0},
 		},
 	}
 }

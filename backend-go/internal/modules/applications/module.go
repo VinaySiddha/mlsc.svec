@@ -101,8 +101,8 @@ func (m *Module) list(w http.ResponseWriter, r *http.Request) {
 	search := strings.ToLower(strings.TrimSpace(r.URL.Query().Get("search")))
 	attendedOnly := r.URL.Query().Get("attendedOnly") == "true"
 
-	q := m.fs.Collection("applications").Where("isArchived", "==", false)
-	it := q.Documents(r.Context())
+	// Read all docs and skip isArchived==true in Go so legacy docs missing isArchived are still shown.
+	it := m.fs.Collection("applications").Documents(r.Context())
 	defer it.Stop()
 
 	out := make([]map[string]any, 0)
@@ -116,6 +116,9 @@ func (m *Module) list(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		d := doc.Data()
+		if fsutil.Bool(d, "isArchived") {
+			continue
+		}
 		d["id"] = doc.Ref.ID
 		ch := fsutil.DefaultStr(fsutil.Str(d, "chapter"), "3.0")
 		st := fsutil.DefaultStr(fsutil.Str(d, "status"), "Received")
@@ -150,7 +153,7 @@ func (m *Module) list(w http.ResponseWriter, r *http.Request) {
 
 func (m *Module) analytics(w http.ResponseWriter, r *http.Request) {
 	chapter := r.URL.Query().Get("chapter")
-	it := m.fs.Collection("applications").Where("isArchived", "==", false).Documents(r.Context())
+	it := m.fs.Collection("applications").Documents(r.Context())
 	defer it.Stop()
 
 	branchCounts := map[string]int{}
@@ -169,8 +172,11 @@ func (m *Module) analytics(w http.ResponseWriter, r *http.Request) {
 			httpx.Error(w, http.StatusInternalServerError, "Failed to compute analytics.")
 			return
 		}
+		if fsutil.Bool(doc.Data(), "isArchived") {
+			continue
+		}
 		a := mapApplication(doc.Ref.ID, doc.Data())
-		if chapter != "" && a.Chapter != chapter {
+		if chapter != "" && chapter != "all" && a.Chapter != chapter {
 			continue
 		}
 		total++

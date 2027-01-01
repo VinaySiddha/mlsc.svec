@@ -33,7 +33,7 @@ func RunService(serviceName string, buildModules func(fb *firebase.Client) []Mod
 	}
 	defer fbClient.Close()
 
-	authMW := middleware.NewAuthenticator(fbClient.Auth, cfg.JWTSecret)
+	authMW := middleware.NewAuthenticator(fbClient.Auth, cfg.JWTSecret).WithFirestore(fbClient.Firestore)
 	router := NewRouter(cfg, authMW, buildModules(fbClient))
 
 	srv := &http.Server{

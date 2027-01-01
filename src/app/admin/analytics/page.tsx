@@ -23,7 +23,7 @@ export default async function AnalyticsPage() {
 
   const cookieStore = await cookies();
   const adminChapter =
-    cookieStore.get('admin_chapter')?.value || settingsResult.settings?.activeChapter || '3.0';
+    cookieStore.get('admin_chapter')?.value || settingsResult.settings?.activeChapter || '4.0';
 
   const appsResult = await getApplications({ fetchAll: true, chapter: adminChapter });
   const applications = 'applications' in appsResult ? appsResult.applications || [] : [];

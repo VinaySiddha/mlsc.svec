@@ -49,7 +49,7 @@ export function ChapterSettingsManager() {
         data.chapters['3.0'] = { isHiringOpen: false, isTeamVisible: true, registrationLimit: 0 };
       }
       if (!data.chapters['4.0']) {
-        data.chapters['4.0'] = { isHiringOpen: true, isTeamVisible: true, registrationLimit: 0 };
+        data.chapters['4.0'] = { isHiringOpen: false, isTeamVisible: true, registrationLimit: 0 };
       }
 
       if (result.chapterCounts) {

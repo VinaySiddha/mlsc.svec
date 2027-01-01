@@ -43,6 +43,8 @@ func NewRouter(cfg config.Config, authMW *middleware.Authenticator, modules []Mo
 		}
 	})
 
+	registerDocs(r, cfg.Env)
+
 	r.NotFound(func(w http.ResponseWriter, _ *http.Request) {
 		httpx.Error(w, http.StatusNotFound, "Route not found.")
 	})

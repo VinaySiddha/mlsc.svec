@@ -47,9 +47,9 @@ export async function setAdminChapterAction(chapter: string) {
 }
 
 export async function getGlobalSettings() {
-  const res = await goFetch<{ settings: any }>('/v1/settings/public');
+  const res = await goFetch<{ settings: any; chapterCounts?: Record<string, number> }>('/v1/settings/public');
   if (!res.ok) return { error: res.error };
-  return { settings: res.data.settings, chapterCounts: {} };
+  return { settings: res.data.settings, chapterCounts: res.data.chapterCounts || {} };
 }
 
 export async function updateChapterSettingsAction(

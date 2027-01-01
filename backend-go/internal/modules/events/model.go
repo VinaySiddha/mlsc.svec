@@ -2,20 +2,25 @@ package events
 
 // Event represents a public event document stored in Firestore `events/{id}`.
 type Event struct {
-	ID                string `json:"id"`
-	Title             string `json:"title"`
-	Description       string `json:"description"`
-	Category          string `json:"category"`
-	Date              string `json:"date"`
-	Time              string `json:"time"`
-	Venue             string `json:"venue"`
-	EventLink         string `json:"eventLink,omitempty"`
-	FeedbackLink      string `json:"feedbackLink,omitempty"`
-	BannerImage       string `json:"bannerImage,omitempty"`
-	ListImage         string `json:"listImage,omitempty"`
-	RegistrationOpen  bool   `json:"registrationOpen"`
-	RegistrationLimit int    `json:"registrationLimit"`
-	RegistrationFee   int    `json:"registrationFee"`
+	ID                   string `json:"id"`
+	Title                string `json:"title"`
+	Description          string `json:"description"`
+	Category             string `json:"category"`
+	Date                 string `json:"date"`
+	Time                 string `json:"time"`
+	Venue                string `json:"venue"`
+	EventLink            string `json:"eventLink,omitempty"`
+	FeedbackLink         string `json:"feedbackLink,omitempty"`
+	BannerImage          string `json:"bannerImage,omitempty"`
+	ListImage            string `json:"listImage,omitempty"`
+	HighlightImages      []any  `json:"highlightImages,omitempty"`
+	Speakers             []any  `json:"speakers,omitempty"`
+	Timeline             []any  `json:"timeline,omitempty"`
+	SeatLimits           any    `json:"seatLimits,omitempty"`
+	RegistrationDeadline string `json:"registrationDeadline,omitempty"`
+	RegistrationOpen     bool   `json:"registrationOpen"`
+	RegistrationLimit    int    `json:"registrationLimit"`
+	RegistrationFee      int    `json:"registrationFee"`
 }
 
 // UpsertEventRequest validates fields for creating or updating an event.

@@ -9,7 +9,17 @@ export async function fetchGoEventExport(eventId: string, format: 'xlsx' | 'csv'
     throw new Error('NEXT_PUBLIC_GO_API_URL is not configured.');
   }
   const headers = new Headers();
-  const sessionToken = getBrowserCookie('session');
+  let sessionToken: string | null = null;
+  if (typeof window !== 'undefined') {
+    try {
+      sessionToken = window.localStorage.getItem('mlsc_admin_token');
+    } catch {
+      sessionToken = null;
+    }
+  }
+  if (!sessionToken) {
+    sessionToken = getBrowserCookie('session');
+  }
   if (sessionToken) {
     headers.set('Authorization', `Bearer ${sessionToken}`);
   }

@@ -1,9 +1,9 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useTransition } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
-import { Bell, Search, ArrowLeft, Megaphone } from 'lucide-react';
+import { usePathname, useRouter } from 'next/navigation';
+import { Bell, Search, ArrowLeft, Megaphone, RefreshCw } from 'lucide-react';
 import { Button } from './ui/button';
 import { AppSidebar } from './app-sidebar';
 import { CommandPalette } from '@/components/admin/command-palette';
@@ -48,6 +48,7 @@ const BREADCRUMB_LABELS: Record<string, string> = {
   ledger: 'Donation Ledger',
   users: 'Users',
   operations: 'Operations Center',
+  logs: 'Unified Logs',
   activity: 'System Activity',
   errors: 'Error Reports',
   bugs: 'Bug Feedback',
@@ -75,9 +76,17 @@ export function AdminLayoutShell({
   chapters = ['3.0', '4.0'],
 }: AdminLayoutShellProps) {
   const pathname = usePathname();
+  const router = useRouter();
+  const [isRefreshing, startRefresh] = useTransition();
   const [commandOpen, setCommandOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const notificationsRef = useRef<HTMLDivElement>(null);
+
+  const handleRefresh = () => {
+    startRefresh(() => {
+      router.refresh();
+    });
+  };
 
   useEffect(() => {
     const root = window.document.documentElement;
@@ -118,6 +127,17 @@ export function AdminLayoutShell({
           </div>
 
           <div className="flex items-center gap-2.5">
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={handleRefresh}
+              disabled={isRefreshing}
+              title="Refresh page data"
+              aria-label="Refresh page data"
+              className="h-8 w-8 rounded-xl text-white/55 hover:bg-white/[0.06] hover:text-white disabled:opacity-70"
+            >
+              <RefreshCw className={`h-4 w-4 ${isRefreshing ? 'animate-spin' : ''}`} />
+            </Button>
             <span className="text-[11px] font-medium px-2.5 py-1 rounded-full bg-[#4285F4]/10 border border-[#4285F4]/25 text-[#7AB0FF]">
               Chapter {adminChapter}
             </span>
@@ -224,6 +244,18 @@ export function AdminLayoutShell({
               Ch. {adminChapter}
             </span>
 
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={handleRefresh}
+              disabled={isRefreshing}
+              title="Refresh page data"
+              aria-label="Refresh page data"
+              className="h-8 w-8 rounded-xl text-white/55 hover:bg-white/[0.06] hover:text-white disabled:opacity-70"
+            >
+              <RefreshCw className={`h-4 w-4 ${isRefreshing ? 'animate-spin' : ''}`} />
+            </Button>
+
             <div className="relative" ref={notificationsRef}>
               <Button
                 variant="ghost"
@@ -251,12 +283,12 @@ export function AdminLayoutShell({
                       Manage Announcement Ticker
                     </Link>
                     <Link
-                      href="/admin/operations/activity"
+                      href="/admin/operations/logs"
                       onClick={() => setNotificationsOpen(false)}
                       className="flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-xs text-white/75 hover:bg-white/[0.06] hover:text-white transition-colors"
                     >
                       <Bell className="h-3.5 w-3.5 text-emerald-400" />
-                      View System Activity Log
+                      View Unified Logs
                     </Link>
                   </div>
                 </div>

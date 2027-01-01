@@ -65,9 +65,11 @@ func (m *Module) RegisterRoutes(r app.Routers, _ *middleware.Authenticator) {
 	r.V1.Post("/payments/mlsc/initiate", m.initiateMLSCPayment)
 	r.V1.Post("/payments/mlsc/manual", m.submitManualPayment)
 	r.V1.Get("/payments/mlsc/verify/{orderId}", m.verifyMLSCPayment)
-	r.V1.Get("/payments/mlsc", m.listMLSCPayments)
 	r.V1.Post("/payments/event/order", m.createEventOrder)
 	r.V1.Get("/payments/event/verify/{orderId}", m.verifyEventOrder)
+
+	// Listing MLSC payments requires authentication; non-admins can only view their own email.
+	r.Auth.Get("/payments/mlsc", m.listMLSCPayments)
 
 	r.Admin.Group(func(adm chi.Router) {
 		adm.Use(middleware.RequireRole(roles.FullAdmin...))

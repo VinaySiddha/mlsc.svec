@@ -52,6 +52,7 @@ func (m *Module) RegisterRoutes(r app.Routers, _ *middleware.Authenticator) {
 	// Admin Operations Center
 	r.Admin.Group(func(adm chi.Router) {
 		adm.Use(middleware.RequireRole(roles.FullAdmin...))
+		adm.Get("/operations/logs", m.listUnifiedLogs)
 		adm.Get("/operations/{feed}", m.listFeed)
 		adm.Patch("/operations/{feed}/{id}/status", m.updateStatus)
 		adm.Post("/operations/contributors/{id}/approve", m.approveContributor)

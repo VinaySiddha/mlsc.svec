@@ -13,6 +13,8 @@ const (
 	BrandDanger  = "#C42B1C" // Accessible Red
 	BrandLogoURL = "https://mlscsvec.com/logo.png"
 	SupportEmail = "microsoftlearnstudentclub@gmail.com"
+	FontSans     = `'Google Sans','Roboto','Segoe UI',-apple-system,BlinkMacSystemFont,Helvetica,Arial,sans-serif`
+	FontMono     = `'JetBrains Mono','JetBrains Mono','SFMono-Regular',Consolas,'Liberation Mono',Menlo,monospace`
 )
 
 // DetailRow is a single label/value row inside a structured email summary card.
@@ -59,7 +61,7 @@ func RenderLayout(opts LayoutOptions) string {
 			fg = accent
 		}
 		badgeBlock = fmt.Sprintf(
-			`<div style="margin:0 0 14px 0;"><span style="display:inline-block;padding:4px 12px;border-radius:999px;background-color:%s;color:%s;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:11px;font-weight:700;letter-spacing:0.6px;text-transform:uppercase;">%s</span></div>`,
+			`<div style="margin:0 0 14px 0;"><span style="display:inline-block;padding:4px 12px;border-radius:999px;background-color:%s;color:%s;font-family:'Google Sans','Roboto','Segoe UI',-apple-system,BlinkMacSystemFont,Helvetica,Arial,sans-serif;font-size:11px;font-weight:700;letter-spacing:0.6px;text-transform:uppercase;">%s</span></div>`,
 			bg, fg, html.EscapeString(opts.BadgeText),
 		)
 	}
@@ -67,7 +69,7 @@ func RenderLayout(opts LayoutOptions) string {
 	var eyebrowBlock string
 	if eyebrow != "" {
 		eyebrowBlock = fmt.Sprintf(
-			`<p style="margin:0 0 8px 0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:12px;font-weight:600;letter-spacing:0.8px;text-transform:uppercase;color:#64748B;">%s</p>`,
+			`<p style="margin:0 0 8px 0;font-family:'Google Sans','Roboto','Segoe UI',-apple-system,BlinkMacSystemFont,Helvetica,Arial,sans-serif;font-size:12px;font-weight:600;letter-spacing:0.8px;text-transform:uppercase;color:#64748B;">%s</p>`,
 			eyebrow,
 		)
 	}
@@ -79,7 +81,7 @@ func RenderLayout(opts LayoutOptions) string {
   <tr>
     <td align="center" bgcolor="%s" style="border-radius:8px;">
       <a href="%s" target="_blank" rel="noopener noreferrer"
-         style="display:inline-block;padding:13px 26px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:14px;font-weight:600;line-height:18px;color:#FFFFFF;text-decoration:none;border-radius:8px;letter-spacing:0.2px;">%s</a>
+         style="display:inline-block;padding:13px 26px;font-family:'Google Sans','Roboto','Segoe UI',-apple-system,BlinkMacSystemFont,Helvetica,Arial,sans-serif;font-size:14px;font-weight:600;line-height:18px;color:#FFFFFF;text-decoration:none;border-radius:8px;letter-spacing:0.2px;">%s</a>
     </td>
   </tr>
 </table>`,
@@ -90,7 +92,7 @@ func RenderLayout(opts LayoutOptions) string {
 	var footerNoteBlock string
 	if strings.TrimSpace(opts.FooterNote) != "" {
 		footerNoteBlock = fmt.Sprintf(
-			`<p style="margin:18px 0 0 0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:12px;line-height:18px;color:#64748B;">%s</p>`,
+			`<p style="margin:18px 0 0 0;font-family:'Google Sans','Roboto','Segoe UI',-apple-system,BlinkMacSystemFont,Helvetica,Arial,sans-serif;font-size:12px;line-height:18px;color:#64748B;">%s</p>`,
 			html.EscapeString(opts.FooterNote),
 		)
 	}
@@ -103,12 +105,15 @@ func RenderLayout(opts LayoutOptions) string {
   <meta name="color-scheme" content="light">
   <meta name="supported-color-schemes" content="light">
   <title>%s</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=Roboto:wght@400;500;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
   <style type="text/css">
-    body, table, td, a { -webkit-text-size-adjust:100%%; -ms-text-size-adjust:100%%; }
+    body, table, td, a { -webkit-text-size-adjust:100%%; -ms-text-size-adjust:100%%; font-family:'Google Sans','Roboto','Segoe UI',-apple-system,BlinkMacSystemFont,Helvetica,Arial,sans-serif; }
     table, td { mso-table-lspace:0pt; mso-table-rspace:0pt; }
     img { -ms-interpolation-mode:bicubic; border:0; outline:none; text-decoration:none; }
     table { border-collapse:collapse !important; }
-    body { margin:0 !important; padding:0 !important; width:100%% !important; background-color:#F3F5F8; }
+    body { margin:0 !important; padding:0 !important; width:100%% !important; background-color:#F3F5F8; -webkit-font-smoothing:antialiased; }
     @media only screen and (max-width: 620px) {
       .email-shell { width:100%% !important; border-radius:0 !important; }
       .email-pad { padding:24px 20px !important; }
@@ -141,13 +146,13 @@ func RenderLayout(opts LayoutOptions) string {
                         <td valign="middle" style="padding-right:10px;">
                           <img src="%s" alt="MLSC SVEC" width="30" height="30" style="display:block;border-radius:6px;">
                         </td>
-                        <td valign="middle" style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:14px;font-weight:700;color:#0F172A;letter-spacing:-0.1px;">
+                        <td valign="middle" style="font-family:'Google Sans','Roboto','Segoe UI',-apple-system,BlinkMacSystemFont,Helvetica,Arial,sans-serif;font-size:14px;font-weight:700;color:#0F172A;letter-spacing:-0.1px;">
                           MLSC SVEC
                         </td>
                       </tr>
                     </table>
                   </td>
-                  <td align="right" valign="middle" style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:11px;font-weight:600;color:#64748B;letter-spacing:0.6px;text-transform:uppercase;">
+                  <td align="right" valign="middle" style="font-family:'Google Sans','Roboto','Segoe UI',-apple-system,BlinkMacSystemFont,Helvetica,Arial,sans-serif;font-size:11px;font-weight:600;color:#64748B;letter-spacing:0.6px;text-transform:uppercase;">
                     Student Chapter
                   </td>
                 </tr>
@@ -157,10 +162,10 @@ func RenderLayout(opts LayoutOptions) string {
 
           <!-- Hero & Body -->
           <tr>
-            <td class="email-pad" style="padding:32px 36px 28px 36px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:24px;color:#334155;">
+            <td class="email-pad" style="padding:32px 36px 28px 36px;font-family:'Google Sans','Roboto','Segoe UI',-apple-system,BlinkMacSystemFont,Helvetica,Arial,sans-serif;font-size:15px;line-height:24px;color:#334155;">
               %s
               %s
-              <h1 class="email-title" style="margin:0 0 20px 0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:25px;font-weight:700;line-height:32px;letter-spacing:-0.3px;color:#0F172A;">%s</h1>
+              <h1 class="email-title" style="margin:0 0 20px 0;font-family:'Google Sans','Roboto','Segoe UI',-apple-system,BlinkMacSystemFont,Helvetica,Arial,sans-serif;font-size:25px;font-weight:700;line-height:32px;letter-spacing:-0.3px;color:#0F172A;">%s</h1>
               %s
               %s
               %s
@@ -169,7 +174,7 @@ func RenderLayout(opts LayoutOptions) string {
 
           <!-- Footer -->
           <tr>
-            <td class="email-pad" style="padding:22px 36px;background-color:#F8FAFC;border-top:1px solid #E2E8F0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:12px;line-height:19px;color:#64748B;">
+            <td class="email-pad" style="padding:22px 36px;background-color:#F8FAFC;border-top:1px solid #E2E8F0;font-family:'Google Sans','Roboto','Segoe UI',-apple-system,BlinkMacSystemFont,Helvetica,Arial,sans-serif;font-size:12px;line-height:19px;color:#64748B;">
               <p style="margin:0 0 6px 0;font-weight:600;color:#475569;">Microsoft Learn Student Chapter &middot; Sri Vasavi Engineering College</p>
               <p style="margin:0 0 8px 0;">Need help? Reach us at <a href="mailto:%s" style="color:%s;text-decoration:none;font-weight:500;">%s</a></p>
               <p style="margin:0;font-size:11px;color:#94A3B8;">&copy; 2027 Microsoft Learn Student Chapter — SVEC. All rights reserved.</p>
@@ -210,13 +215,13 @@ func DetailTable(rows []DetailRow) string {
 		if i == len(rows)-1 {
 			border = ""
 		}
-		font := `-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif`
+		font := `'Google Sans','Roboto','Segoe UI',-apple-system,BlinkMacSystemFont,Helvetica,Arial,sans-serif`
 		if row.Mono {
-			font = `'SFMono-Regular',Consolas,'Liberation Mono',Menlo,monospace`
+			font = `'JetBrains Mono','SFMono-Regular',Consolas,'Liberation Mono',Menlo,monospace`
 		}
 		b.WriteString(fmt.Sprintf(
 			`<tr>
-  <td style="padding:11px 16px;%sfont-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;color:#64748B;font-weight:500;width:40%%;">%s</td>
+  <td style="padding:11px 16px;%sfont-family:'Google Sans','Roboto','Segoe UI',-apple-system,BlinkMacSystemFont,Helvetica,Arial,sans-serif;font-size:13px;color:#64748B;font-weight:500;width:40%%;">%s</td>
   <td align="right" style="padding:11px 16px;%sfont-family:%s;font-size:13px;color:#0F172A;font-weight:600;word-break:break-word;">%s</td>
 </tr>`,
 			border, html.EscapeString(row.Label), border, font, html.EscapeString(dashIfEmpty(row.Value)),

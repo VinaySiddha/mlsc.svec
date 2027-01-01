@@ -1,12 +1,12 @@
 import {
-  clearBrowserCookie,
+  clearBrowserSessionToken,
   goFetch,
-  setBrowserCookie,
+  setBrowserSessionToken,
 } from './core';
 
 /**
  * Authenticates an admin via Google ID token directly against the Go backend (`POST /v1/auth/admin-google`).
- * Stores the returned session JWT cookie so Next.js `proxy.ts` and subsequent Go calls stay authenticated.
+ * Stores the returned session JWT so Next.js `proxy.ts` and browser Go calls stay authenticated.
  */
 export async function adminGoogleLoginAction(idToken: string): Promise<{
   success?: boolean;
@@ -28,7 +28,7 @@ export async function adminGoogleLoginAction(idToken: string): Promise<{
   }
 
   if (typeof window !== 'undefined' && res.data.token) {
-    setBrowserCookie('session', res.data.token, 86400);
+    setBrowserSessionToken(res.data.token);
   }
 
   return { success: true };
@@ -43,7 +43,7 @@ export async function loginAction(_values: any) {
 export async function logoutAction() {
   await goFetch<{ success: boolean }>('/v1/auth/logout', { method: 'POST' });
   if (typeof window !== 'undefined') {
-    clearBrowserCookie('session');
+    clearBrowserSessionToken();
   } else {
     try {
       const { cookies } = await import('next/headers');

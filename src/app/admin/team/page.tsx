@@ -1,11 +1,10 @@
 
 import { getAllTeamMembersWithCategory } from "@/lib/go-client";
 import { TeamMembersTable } from "@/components/team-members-table";
-import { MLSCLogo } from "@/components/icons";
+import { TeamBulkImportDialog } from "@/components/admin/team-bulk-import-dialog";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { ArrowLeft, PlusCircle } from "lucide-react";
-import { headers } from "next/headers";
+import { PlusCircle } from "lucide-react";
+import { cookies, headers } from "next/headers";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
@@ -19,6 +18,9 @@ export default async function TeamManagementPage() {
     if (userRole !== 'super_admin') {
         redirect('/admin');
     }
+
+    const cookieStore = await cookies();
+    const activeChapter = cookieStore.get('admin_chapter')?.value || '4.0';
 
     const { members, error } = await getAllTeamMembersWithCategory();
 
@@ -38,12 +40,13 @@ export default async function TeamManagementPage() {
                     </h1>
                     <p className="text-xs text-white/45 mt-1">Create, update, and manage all core team members.</p>
                 </div>
-                <div className="flex items-center gap-2.5">
+                <div className="flex items-center gap-2.5 flex-wrap">
                     <Button asChild variant="outline" className="h-9 rounded-xl px-4 bg-[#0B0B0D] border-white/10 text-xs font-semibold text-white/80 hover:bg-white/[0.06]">
                         <Link href="/admin/team/categories">
                             Categories
                         </Link>
                     </Button>
+                    <TeamBulkImportDialog defaultChapter={activeChapter} />
                     <Button asChild className="h-9 rounded-xl px-4 bg-[#4285F4] text-xs font-semibold text-white hover:bg-[#3367D6]">
                         <Link href="/admin/team/new">
                             <PlusCircle className="mr-2 h-4 w-4" />
