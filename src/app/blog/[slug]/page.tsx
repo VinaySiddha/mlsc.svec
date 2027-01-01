@@ -26,18 +26,20 @@ export async function generateMetadata({ params }: RouteParams): Promise<Metadat
 
   if (!post) {
     return {
-      title: "Post Not Found — MLSC SVEC",
+      title: "Post Not Found",
     };
   }
 
+  const canonical = `https://mlscsvec.com/blog/${post.slug}/`;
   return {
-    title: `${post.title} — MLSC SVEC`,
+    title: post.title,
     description: post.description,
+    alternates: { canonical },
     openGraph: {
       title: post.title,
       description: post.description,
-      url: `https://mlscsvec.com/blog/${post.slug}`,
-      images: [{ url: post.image }],
+      url: canonical,
+      images: post.image ? [{ url: post.image }] : undefined,
       type: "article",
     },
   };

@@ -5,104 +5,66 @@ author:
   name: 'MLSC SVEC Core Team'
   picture: 'https://mlscsvec.com/favicon.ico'
 slug: '07-hiring-panel-and-recruitment-sop'
-description: 'Administrative standard operating procedures for panel provisioning, candidate auto-assignment, reviewer dashboard operations, and selection workflows.'
-publishedAt: '2026-09-01T00:00:00.000Z'
+description: 'Chapter 4.0 SOP for opening hiring, configuring panels, evaluating applications in /admin/applications, finalizing hires, and bulk team onboarding.'
+publishedAt: '2027-01-01T00:00:00.000Z'
 ---
 
-# Hiring Panel & Recruitment Standard Operating Procedure (SOP)
+# Hiring Panel & Recruitment SOP
 
-This standard operating procedure defines the precise administrative responsibilities for Super Admins and Core Member Hiring Panels throughout the recruitment lifecycle.
-
----
-
-## 1. Governance & Role Definitions
-
-| Role | Authority & Responsibilities | Accessible Routes |
-| :--- | :--- | :--- |
-| **Super Admin** | Configures recruitment cycles, provisions panel emails, opens/closes hiring portals, sets quotas, and ratifies final selections. | `/admin/hiring-settings`, `/admin/deadline`, `/admin/bulk-update`, `/admin/interview-analytics` |
-| **Hiring Panel Lead** | Oversees domain reviewers, monitors review throughput, conducts second-round interviews, and flags edge cases. | `/admin/applications`, `/admin/application/[id]`, `/admin/analytics` |
-| **Core Member Reviewer** | Reviews assigned candidate submissions, validates proof of work, enters scores into rubrics, and submits preliminary recommendations. | `/admin/applications`, `/admin/application/[id]` |
-| **Applicant / Participant** | Submits application form, receives automated registration confirmations, and tracks status. | `/apply`, `/track`, `/onboard/[token]` |
+This SOP defines the exact workflow for **Super Admins**, **Admins**, and **Interview Panels** using the live **Go-backed recruitment pipeline** (current active chapter: **`4.0`**, default **`isHiringOpen: false`**).
 
 ---
 
-## 2. Phase-by-Phase Operational Workflow
+## 1. Roles & Accessible Routes
 
-### Phase 1: Pre-Recruitment Panel Provisioning (Super Admin)
+| Role | Responsibilities | Routes |
+|---|---|---|
+| **Super Admin / Admin** | Configure active chapter, toggle hiring, set deadline, manage panels, bulk update statuses, finalize cycle, bulk import hired members into `/admin/team`. | `/admin/hiring-settings`, `/admin/deadline`, `/admin/applications`, `/admin/bulk-update`, `/admin/interview-analytics`, `/admin/team` |
+| **Common Panel** | Evaluate & score candidates across all domains. | `/admin/applications`, `/admin/application/[id]`, `/admin/attendance` |
+| **Support Panel (`panel`)** | Evaluate & score candidates strictly inside their assigned domain. | `/admin/applications`, `/admin/application/[id]`, `/admin/attendance` |
+| **View-Only Admin** | Read-only observation of rosters and candidate dossiers. | `/admin/applications`, `/admin/application/[id]` |
+| **Applicant** | Submit application when hiring is open and receive confirmation emails. | `/apply/` |
+
+---
+
+## 2. End-to-End Cycle Workflow
 
 ```mermaid
-graph LR
-    A[Super Admin] -->|1. Enter Core Member Email| B[/admin/hiring-settings]
-    B -->|2. Assign Domain Track| C[Hiring Panel Role Granted]
-    C -->|3. Enable Hiring Toggle| D[Portal Open for Applications]
+flowchart LR
+    P1["1. Configure Chapter 4.0<br/>(/admin/hiring-settings)"] --> P2["2. Open /apply/<br/>(POST /v1/applications)"]
+    P2 --> P3["3. Panel Scoring &<br/>Attendance Tracking"]
+    P3 --> P4["4. Sync Reviewed &<br/>Bulk Status Update"]
+    P4 --> P5["5. Finalize Cycle &<br/>Bulk CSV Team Import"]
+    P5 --> P6["6. Onboarding Emails &<br/>Digital IDs (/id/[id])"]
 ```
 
-1. **Access Authorization:** Super Admins must navigate to `/admin/hiring-settings` and register the official email address of each Core Member participating as a reviewer.
-2. **Domain Allocation:** Every panel member must be linked to at least one domain track (`genai`, `cloud`, `web`, `design`, `events`, `pr`).
-3. **Capacity & Chapter Settings:**
-   - Define active Chapter string (e.g., `Chapter-3`).
-   - Define maximum application threshold (prevents server overload).
-   - Set firm application deadline (`/admin/deadline`).
-4. **Portal Activation:** Toggle `isHiringOpen` to `true`.
+### Phase 1 — Setup (`Global Settings`)
+1. Open **`/admin/hiring-settings`** (top-level **Global Settings** in sidebar).
+2. Confirm **Active Chapter** (e.g., `4.0`) — live `chapterCounts` show existing records per chapter.
+3. Set the deadline (`/admin/deadline`).
+4. Provision panel accounts in **`/admin/users`** (`panel` + domain, or `common_panel`).
+5. Flip **`isHiringOpen`** to `true` only when ready to accept applications.
+
+### Phase 2 — Intake & Tracking
+- Public submissions hit `POST /v1/applications` (Go generates a Reference ID, stores the doc tagged with the active chapter, and sends the **`Application Received`** email in `Google Sans`).
+- Internal registrations use `/admin/internal-registration` (`POST /v1/applications/internal`).
+- Legacy docs missing `isArchived` are automatically included (Go filters `isArchived == true` in memory instead of dropping documents in Firestore).
+
+### Phase 3 — Evaluation & Filtering (`/admin/applications`)
+- Use the **6-card KPI strip** (`Total`, `Attended`, `AI Rec` for Super Admin, `★ Selected`, `Received`, `Hired`) backed by aligned plural `filterCounts`.
+- Open `/admin/application/[id]` to review details, mark attendance, toggle recommendation, and save scores (`POST /v1/admin/applications/{id}/review`).
+- Use **Export CSV / Excel / PDF** directly from the filter toolbar.
+
+### Phase 4 — Finalization & Team Onboarding
+1. Run **Sync Reviewed** (`POST /v1/admin/applications/sync-reviewed`) or **Bulk Update Status** (`bulk-status`, `bulk-ids`, `bulk-csv`) — triggers branded **`Application Status`** emails automatically.
+2. Export hired candidates and run **Bulk Import CSV** on **`/admin/team`** (`name,email,role,wing,category`) targeting the active chapter (`4.0`).
+3. Keep **Send onboarding emails automatically** enabled — every new member receives a unique `/onboard/[token]` link to finalize their wing/role/photo/LinkedIn and unlock their **Digital ID** (`/id/[id]`).
+4. Flip **`isHiringOpen`** back to `false` in **Global Settings** when the cycle closes.
 
 ---
 
-### Phase 2: Application Submission & Automated Triggers
+## 3. Target SLAs
 
-When a student submits the application form at `/apply`:
-
-1. **Data Integrity Checks:**
-   - Verifies that `isHiringOpen` is active.
-   - Validates that the current timestamp is before the configured deadline.
-   - Ensures no duplicate application exists for the student's email or roll number in the active chapter.
-2. **Reference ID Generation:**
-   - Generates a formatted tracking ID (`MLSC-<TIMESTAMP>-<RANDOM>`, e.g., `MLSC-489102-ZX7B`).
-3. **Automated Participant Confirmation Email:**
-   - The system immediately dispatches a branded confirmation email to the candidate's email address confirming receipt and containing their unique Reference ID.
-4. **Round-Robin Panel Assignment:**
-   - The system queries active panel members assigned to the candidate's applied domain.
-   - The candidate is assigned to the reviewer with the lowest active load (`assignedTo: reviewer.uid`).
-   - The assigned Core Member receives an automated email notification alerting them of the new candidate.
-
----
-
-### Phase 3: Reviewer Operations (Core Member Panel)
-
-Core Members must complete candidate evaluations within **48 hours** of assignment:
-
-1. **Log in:** Access `/login` with authorized institutional credentials.
-2. **Access Assigned Queue:** Navigate to `/admin/applications` and filter by **"Assigned to Me"**.
-3. **Application Inspection:** Open candidate detail view (`/admin/application/[id]`):
-   - Review submitted projects, GitHub profile, and Figma/design links.
-   - Inspect AI-extracted resume summary for key achievements.
-4. **Evaluation & Scorecard Submission:** Fill out all 7 scoring dimensions (1 to 5 scale):
-   - *Technical Skills*
-   - *Communication*
-   - *Problem Solving*
-   - *Team Fit*
-   - *Leadership*
-   - *Growth Mindset*
-   - *Confidence*
-5. **Preliminary Decision:** Select candidate status:
-   - `Shortlisted for Interview`
-   - `Hold`
-   - `Rejected`
-
----
-
-### Phase 4: Council Review & Offer Issuance
-
-1. **Analytics Review:** Super Admins and Domain Leads inspect distribution charts at `/admin/interview-analytics`.
-2. **Bulk Status Updates:** Admins use `/admin/bulk-update` to transition candidates from `Shortlisted` to `Selected`.
-3. **Onboarding Dispatch:**
-   - Selected candidates receive automated email invitations containing a secure, single-use onboarding token (`/onboard/[token]`).
-   - Candidates complete digital profile onboarding, sign the ethical charter, and receive Discord / GitHub invitations.
-
----
-
-## 3. SLA & Performance Benchmarks
-
-- **Application Confirmation Email:** Dispatched within `< 5 seconds` of form submission.
-- **Panel Assignment:** Instantaneous upon submission.
-- **Panel Review SLA:** Must be evaluated within `48 hours` of assignment.
-- **Status Communication:** Candidates receive status updates within `7 days` of cycle closing.
+- **Confirmation Email:** Sent asynchronously immediately on `POST /v1/applications` (typically `< 5s`).
+- **Panel Evaluation SLA:** Within **48 hours** of interview completion.
+- **Final Cycle Decision & Onboarding Invite:** Within **7 days** of closing the drive.

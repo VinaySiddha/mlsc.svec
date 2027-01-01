@@ -9,12 +9,15 @@ import { GoogleAdUnit } from "@/components/google-ad-unit";
 import { blogPosts } from "@/lib/blog-posts";
 
 export const metadata: Metadata = {
-  title: "Blog & Technical Articles — MLSC SVEC",
+  title: "Blog & Technical Articles",
   description: "Read in-depth technical guides, tutorials, cloud roadmaps, and software engineering insights from the Microsoft Learn Student Club SVEC.",
+  alternates: {
+    canonical: "https://mlscsvec.com/blog/",
+  },
   openGraph: {
-    title: "Blog & Technical Articles — MLSC SVEC",
+    title: "Blog & Technical Articles | MLSC X SVEC",
     description: "Read in-depth technical guides, tutorials, cloud roadmaps, and software engineering insights from the Microsoft Learn Student Club SVEC.",
-    url: "https://mlscsvec.com/blog",
+    url: "https://mlscsvec.com/blog/",
   },
 };
 

@@ -1,66 +1,49 @@
-# 📚 MLSC SVEC Documentation Platform (`docs-site`)
+# MLSC SVEC Documentation Platform (`docs-site`)
 
 > **Single Source of Truth Knowledge Base for MLSC SVEC**  
-> Primary Subdomain: **`https://docs.mlscsvec.com`**
+> Primary Subdomain: **`https://docs.mlscsvec.com`**  
+> Production Portal: **`https://mlscsvec.com`**
 
 ---
 
-## ⚡ Quick Start
+## Quick Start
 
-### 1. Install Dependencies
-```bash
+From the **repository root** (`mlsc.svec`):
+```powershell
+npm run docs:dev
+```
+Or directly inside `docs-site/`:
+```powershell
 cd docs-site
 npm install
-```
-
-### 2. Start Development Server
-```bash
 npm run dev
 ```
-The documentation portal will start at **`http://localhost:3001`**.
+The documentation portal starts at **`http://localhost:3001`**.
 
-### 3. Production Build
-```bash
+### Type Check & Production Build
+```powershell
+cd docs-site
+npm run typecheck
 npm run build
 npm run start
 ```
 
 ---
 
-## 🌐 Deploying to Subdomain (`docs.mlscsvec.com`)
+## Deployment (`docs.mlscsvec.com`)
 
-### Option A: Vercel (Recommended)
-1. In Vercel, click **Add New Project** and select the `mlsc.svec` repository.
-2. Under **Root Directory**, select `docs-site`.
-3. Under **Domain Settings**, add custom domain: `docs.mlscsvec.com`.
-4. Configure DNS CNAME record:
-   - **Type:** `CNAME`
-   - **Name:** `docs`
-   - **Value:** `cname.vercel-dns.com`
+Recommended: Deploy as a **Firebase App Hosting** backend in project `mlsc-30` with `rootDir: "docs-site"` (matching `backend-go/`), or any Next.js host (Cloud Run / Vercel) pointing to `docs-site/`:
+- **Build command:** `npm run build`
+- **Start command:** `npm run start`
+- **Custom domain:** `docs.mlscsvec.com`
 
 ---
 
-### Option B: Cloudflare Pages
-1. Build command: `npm run build`
-2. Output directory: `.next`
-3. Custom Domains: Add `docs.mlscsvec.com`
+## Content Structure
 
----
+All indexed articles live under numbered folders in `content/` (automatically added to the sidebar, Table of Contents, Prev/Next pager, and search modal):
 
-### Option C: Standalone Node / Docker
-```bash
-cd docs-site
-npm run build
-PORT=3000 npm run start
-```
-
----
-
-## 📁 Content Structure
-
-All documentation articles live inside `content/` organized across 11 standard operating divisions:
-
-```
+```text
 docs-site/content/
 ├── 01-introduction/
 ├── 02-getting-started/
@@ -68,7 +51,7 @@ docs-site/content/
 ├── 04-teams-and-roles/
 ├── 05-events/
 ├── 06-administration/
-├── 07-technical-documentation/
+├── 07-technical-documentation/   # Overhauled for Next.js 16 + Go 1.23 + App Hosting (01–11)
 ├── 08-projects/
 ├── 09-guidelines-and-policies/
 ├── 10-faqs/
@@ -76,13 +59,7 @@ docs-site/content/
 ```
 
 To add a new article:
-1. Place a `.md` file inside the appropriate category folder.
-2. Include standard frontmatter:
-```markdown
----
-title: "Article Title"
-description: "Brief overview of the article"
-publishedAt: "2026-09-01"
----
-```
-3. The platform automatically indexes the article, adds it to the sidebar, generates the Table of Contents, and includes it in `⌘K` global search.
+1. Place a `.md` file inside the appropriate numbered folder with `title`, `description`, `slug`, `status`, and `publishedAt` frontmatter.
+2. Run `npm run typecheck && npm run build` inside `docs-site/` to verify clean rendering.
+
+> **Note:** Legacy root-level files in `content/` (`CLOUDFLARE_*.md`, `DEPLOYMENT_READY.md`, `PERMISSIONS_TROUBLESHOOTING.md`) are **not** indexed by `src/lib/docs.ts` and reflect historical setups.

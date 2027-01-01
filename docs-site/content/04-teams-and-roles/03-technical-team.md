@@ -6,7 +6,7 @@ author:
   picture: 'https://mlscsvec.com/favicon.ico'
 slug: '03-technical-team'
 description: 'Architecture domains, developer tracks, engineering leads, and codebase responsibilities.'
-publishedAt: '2026-09-01T00:00:00.000Z'
+publishedAt: '2027-01-01T00:00:00.000Z'
 ---
 
 # Technical Team Structure
@@ -17,34 +17,19 @@ The Technical Division is responsible for architecting, writing, testing, deploy
 
 ## 1. Technical Domain Breakdown
 
-```text
-┌────────────────────────────────────────────────────────────────────────┐
-│                        TECHNICAL DOMAINS                               │
-├────────────────────┬───────────────────────────────────────────────────┤
-│ Domain             │ Key Technical Stacks & Deliverables               │
-├────────────────────┼───────────────────────────────────────────────────┤
-│ 1. Full-Stack Web  │ Next.js App Router, React 19, TypeScript, Tailwind│
-│    & App Systems   │ Server Actions, Cloud Firestore, REST APIs        │
-├────────────────────┼───────────────────────────────────────────────────┤
-│ 2. Cloud & DevOps  │ Cloudflare Workers, Edge Middleware, Docker, CI/CD│
-│                    │ DNS, Redis clusters, SSL/TLS, Uptime Monitoring   │
-├────────────────────┼───────────────────────────────────────────────────┤
-│ 3. Generative AI   │ Google Genkit, Gemini 1.5/2.0 API, Vector DBs,    │
-│    & Data Science  │ Kiri AI Assistant bot, Prompt evaluation pipelines│
-├────────────────────┼───────────────────────────────────────────────────┤
-│ 4. Distributed &   │ Node.js, Socket.io, Mediasoup / WebRTC SFU, Redis │
-│    Real-Time Media │ 500-Peer Video Conference Cluster, Sub-100ms sync │
-├────────────────────┼───────────────────────────────────────────────────┤
-│ 5. Open Source &   │ Striver SDE sheet sync, problem curation, GitHub  │
-│    Competitive DSA │ issue triage, Hacktoberfest repo maintenance      │
-└────────────────────┴───────────────────────────────────────────────────┘
-```
+| Domain | Key Technical Stacks & Deliverables |
+|---|---|
+| **1. Full-Stack Web & App Systems** | Next.js 16 App Router, React 19, TypeScript, Tailwind CSS, `src/lib/go-client/`, Go 1.23 REST APIs |
+| **2. Cloud & DevOps** | Firebase App Hosting (`mlsc` & `backend-go`), Google Cloud Run, Secret Manager, Docker (distroless Go), Envoy CDN, SEO/ISR |
+| **3. Generative AI & Data Science** | Google Gemini API (server-side in Go), structured schema validation, prompt-injection delimiters, ATS analysis & candidate insights |
+| **4. Backend Microservices & Ops** | Go 1.23 + Chi v5 (18 modules), Firestore (`asia-south1`), Cashfree PG + HMAC webhooks, Excelize exports, `Google Sans` SMTP mailer, Unified Classified Logs |
+| **5. Open Source & Study Tracks** | Domain roadmaps (`/domains/`), Study Hub (`/study/`), GitHub PR triage (`/contribute/`), technical blog (`/blog/`) |
 
 ---
 
 ## 2. Engineering Lead & Contributor Roles
 
-- **Technical Lead:** Sets coding standards, manages repository access, approves PRs to `Dev` and `main`, conducts architectural reviews.
-- **Frontend Engineers:** Build accessible, high-performance UI components using Tailwind CSS and Radix UI primitives.
-- **Backend & Cloud Engineers:** Design Firestore data models, enforce security rules, build transactional payment endpoints, and manage edge caching.
-- **AI/ML Engineers:** Train and fine-tune AI agents, integrate Genkit flows, and build automated resume-screening and quiz-generation tools.
+- **Technical Lead:** Sets coding standards, manages repository & Cloud Run/App Hosting access, approves PRs, conducts architectural reviews.
+- **Frontend Engineers:** Build accessible UI components with Next.js 16, Tailwind CSS, and Radix UI / shadcn/ui, calling Go through `src/lib/go-client/`.
+- **Backend & Cloud Engineers:** Build modular Go 1.23 Chi services, manage Firestore models (25 collections), enforce RBAC & HMAC verification, and configure Secret Manager & CDN caching.
+- **AI/ML Engineers:** Integrate server-side Gemini API endpoints in Go (`internal/modules/ai` & `ats`) with strict input caps, prompt-injection boundaries, and schema validation.

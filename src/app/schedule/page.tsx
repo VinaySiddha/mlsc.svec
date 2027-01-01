@@ -5,12 +5,19 @@ import { Sparkles } from "lucide-react";
 import { InteractiveCalendar } from "@/components/interactive-calendar";
 
 export const metadata: Metadata = {
-  title: "Schedule — MLSC SVEC",
+  title: "Schedule",
   description: "View the calendar of upcoming events, workshops, and meetups organized by Microsoft Learn Student Club SVEC.",
+  alternates: {
+    canonical: "https://mlscsvec.com/schedule/",
+  },
+  openGraph: {
+    title: "Schedule | MLSC X SVEC",
+    description: "View the calendar of upcoming events, workshops, and meetups organized by Microsoft Learn Student Club SVEC.",
+    url: "https://mlscsvec.com/schedule/",
+  },
 };
 
-// Make this page dynamic to prevent build-time Firestore access errors
-export const dynamic = 'force-dynamic';
+export const revalidate = 300;
 
 const staticEvents = [
     { title: 'Blue Day', date: new Date('2025-01-25') },

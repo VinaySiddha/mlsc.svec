@@ -6,7 +6,8 @@ import { DocsMarkdownRenderer } from "@/components/docs-markdown-renderer";
 import { DocsToc } from "@/components/docs-toc";
 import { DocsPager } from "@/components/docs-pager";
 import { DocsBreadcrumbs } from "@/components/docs-breadcrumbs";
-import { Clock, Calendar, Edit3, ShieldCheck } from "lucide-react";
+import { DocsReadingProgress } from "@/components/docs-reading-progress";
+import { Clock, Calendar, Edit3, ShieldCheck, Layers } from "lucide-react";
 
 interface DocPageProps {
   params: Promise<{
@@ -28,14 +29,14 @@ export async function generateMetadata({ params }: DocPageProps): Promise<Metada
   const doc = getDocBySlug(category, slug);
 
   if (!doc) {
-    return { title: "Document Not Found — MLSC SVEC" };
+    return { title: "Document Not Found" };
   }
 
   return {
-    title: `${doc.title} — MLSC SVEC Documentation`,
+    title: doc.title,
     description: doc.description,
     openGraph: {
-      title: `${doc.title} — MLSC SVEC Docs`,
+      title: `${doc.title} | MLSC SVEC Docs`,
       description: doc.description,
       type: "article",
     },
@@ -51,70 +52,86 @@ export default async function DynamicDocPage({ params }: DocPageProps) {
   }
 
   const { prev, next } = getPrevNextDocs(category, slug);
-  const githubEditUrl = `https://github.com/MLSC-SVEC/mlsc.svec/edit/Dev/docs-site/content/${category}/${slug}.md`;
+  const githubEditUrl = `https://github.com/MLSC-SVEC/mlsc.svec/edit/main/docs-site/content/${category}/${slug}.md`;
 
   return (
-    <div className="flex gap-10">
-      {/* Center Main Article */}
-      <article className="flex-1 min-w-0 max-w-4xl pb-16">
-        <DocsBreadcrumbs
-          categoryTitle={doc.categoryTitle}
-          docTitle={doc.title}
-        />
+    <>
+      <DocsReadingProgress />
+      <div className="flex gap-10 animate-doc-enter">
+        {/* Center Main Article */}
+        <article className="flex-1 min-w-0 max-w-4xl pb-20">
+          <DocsBreadcrumbs
+            categoryTitle={doc.categoryTitle}
+            docTitle={doc.title}
+          />
 
-        {/* Article Meta Bar */}
-        <header className="mb-8 pb-6 border-b border-neutral-800/80">
-          <div className="flex flex-wrap items-center gap-3 text-xs text-neutral-400 font-mono mb-3">
-            <span className="flex items-center gap-1.5 bg-[#4285F4]/10 text-[#4285F4] px-2.5 py-0.5 rounded border border-[#4285F4]/30 font-semibold">
-              <ShieldCheck className="w-3.5 h-3.5" />
-              <span>Official SSoT</span>
-            </span>
-            <span className="flex items-center gap-1">
-              <Clock className="w-3.5 h-3.5 text-neutral-500" />
-              <span>{doc.readingTime} min read</span>
-            </span>
-            {doc.publishedAt && (
-              <span className="flex items-center gap-1">
-                <Calendar className="w-3.5 h-3.5 text-neutral-500" />
-                <span>{new Date(doc.publishedAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}</span>
+          {/* Editorial Article Header Card */}
+          <header className="relative overflow-hidden mb-10 rounded-2xl border border-white/[0.08] bg-gradient-to-br from-[#0B0D14] via-[#09090C] to-[#080A09] p-6 sm:p-8 shadow-xl">
+            <div
+              aria-hidden="true"
+              className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-[#4285F4] via-[#34A853] to-transparent"
+            />
+            <div className="flex flex-wrap items-center gap-2.5 text-[11px] text-neutral-400 font-mono mb-4">
+              <span className="inline-flex items-center gap-1.5 bg-[#4285F4]/10 text-[#7AB0FF] px-2.5 py-0.5 rounded-full border border-[#4285F4]/25 font-semibold">
+                <ShieldCheck className="w-3.5 h-3.5" />
+                <span>Official SSoT</span>
               </span>
+              <span className="inline-flex items-center gap-1.5 bg-white/[0.04] text-neutral-300 px-2.5 py-0.5 rounded-full border border-white/[0.08]">
+                <Layers className="w-3 h-3 text-neutral-400" />
+                <span>{doc.categoryTitle}</span>
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <Clock className="w-3.5 h-3.5 text-neutral-500" />
+                <span>{doc.readingTime} min read</span>
+              </span>
+              {doc.publishedAt && (
+                <span className="inline-flex items-center gap-1">
+                  <Calendar className="w-3.5 h-3.5 text-neutral-500" />
+                  <span>
+                    {new Date(doc.publishedAt).toLocaleDateString("en-US", {
+                      month: "short",
+                      day: "numeric",
+                      year: "numeric",
+                    })}
+                  </span>
+                </span>
+              )}
+            </div>
+
+            <h1 className="text-3xl sm:text-4xl font-black tracking-tight text-white mb-3 leading-tight">
+              {doc.title}
+            </h1>
+
+            {doc.description && (
+              <p className="text-sm sm:text-base text-neutral-300/80 leading-relaxed max-w-3xl">
+                {doc.description}
+              </p>
             )}
+          </header>
+
+          {/* Render Markdown Content */}
+          <DocsMarkdownRenderer content={doc.content} />
+
+          {/* Article Footer */}
+          <div className="mt-12 pt-5 border-t border-white/[0.08] flex flex-wrap items-center justify-between gap-3 text-xs text-neutral-500">
+            <a
+              href={githubEditUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 text-neutral-300 hover:text-[#7AB0FF] bg-white/[0.03] hover:bg-[#4285F4]/10 border border-white/[0.08] hover:border-[#4285F4]/30 px-3 py-1.5 rounded-lg transition-all"
+            >
+              <Edit3 className="w-3.5 h-3.5" />
+              <span>Edit this page on GitHub</span>
+            </a>
+            <span className="font-mono text-[11px] text-neutral-500">docs.mlscsvec.com · © 2027 MLSC SVEC</span>
           </div>
 
-          <h1 className="text-3xl sm:text-4xl font-black tracking-tight text-white mb-3">
-            {doc.title}
-          </h1>
+          <DocsPager prev={prev} next={next} />
+        </article>
 
-          {doc.description && (
-            <p className="text-base text-neutral-400 leading-relaxed">
-              {doc.description}
-            </p>
-          )}
-        </header>
-
-        {/* Render Markdown Content */}
-        <DocsMarkdownRenderer content={doc.content} />
-
-        {/* Edit on GitHub link */}
-        <div className="mt-10 pt-4 border-t border-neutral-900 flex items-center justify-between text-xs text-neutral-500">
-          <a
-            href={githubEditUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex items-center gap-1.5 text-neutral-400 hover:text-[#4285F4] transition-colors"
-          >
-            <Edit3 className="w-3.5 h-3.5" />
-            <span>Edit this page on GitHub</span>
-          </a>
-          <span className="font-mono">docs.mlscsvec.com</span>
-        </div>
-
-        {/* Previous & Next Pagers */}
-        <DocsPager prev={prev} next={next} />
-      </article>
-
-      {/* Right Side Table of Contents */}
-      <DocsToc toc={doc.toc} />
-    </div>
+        {/* Right Side Table of Contents */}
+        <DocsToc toc={doc.toc} />
+      </div>
+    </>
   );
 }

@@ -112,7 +112,8 @@ export async function GET(req: NextRequest) {
       status: 200,
       headers: {
         'Content-Type': contentType,
-        'Cache-Control': 'public, max-age=604800, immutable',
+        'Cache-Control': 'public, max-age=604800, s-maxage=2592000, immutable',
+        'Vary': 'Accept',
         'X-Content-Type-Options': 'nosniff',
       },
     });

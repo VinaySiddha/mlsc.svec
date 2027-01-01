@@ -5,8 +5,16 @@ import { StaggerContainer, StaggerItem } from "@/components/motion/stagger-conta
 import { ArrowRight } from "lucide-react";
 
 export const metadata: Metadata = {
-  title: "Domains — MLSC SVEC",
-  description: "Explore the six technical and non-technical domains of Microsoft Learn Student Club SVEC — each with a full learning roadmap.",
+  title: "Domains",
+  description: "Explore the technical and non-technical domains of Microsoft Learn Student Club SVEC — each with a full learning roadmap.",
+  alternates: {
+    canonical: "https://mlscsvec.com/domains/",
+  },
+  openGraph: {
+    title: "Domains | MLSC X SVEC",
+    description: "Explore the technical and non-technical domains of Microsoft Learn Student Club SVEC — each with a full learning roadmap.",
+    url: "https://mlscsvec.com/domains/",
+  },
 };
 
 const domains = [

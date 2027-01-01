@@ -6,7 +6,7 @@ author:
   picture: 'https://mlscsvec.com/favicon.ico'
 slug: '06-handover-and-escalation-procedures'
 description: 'Incident escalation matrix, emergency response, and annual administrative succession protocols.'
-publishedAt: '2026-09-01T00:00:00.000Z'
+publishedAt: '2027-01-01T00:00:00.000Z'
 ---
 
 # Admin Handover & Escalation Procedures
@@ -37,6 +37,6 @@ Clear escalation protocols ensure swift resolution for technical outages, safety
 ## 2. Annual Administrative Handover Process
 
 1. **Succession Selection:** In May of each academic year, outgoing leads interview and nominate incoming successors.
-2. **Access Transition:** Outgoing administrators guide incoming leads through all portals (`/admin`, Firebase, Cloudflare, GitHub).
-3. **Institutional Audit:** Complete verification of `docs.mlscsvec.com` to ensure all active services, scripts, and endpoints are accurately documented.
-4. **Credential Rotation:** Passwords, API secrets, and webhook tokens are regenerated and stored in the club's primary vault.
+2. **Access Transition:** Outgoing administrators guide incoming leads through all portals (`/admin`, Firebase `mlsc-30`, Cloud Run, Secret Manager, Cashfree, and GitHub).
+3. **Institutional Audit:** Complete verification of `docs.mlscsvec.com` and `/admin/operations/logs` to confirm all active services, roles, and endpoints are accurately documented.
+4. **Credential Rotation:** Rotate `JWT_SECRET`, `GMAIL_APP_PASSWORD`, Cashfree keys, and any local `service-account.json` keys in Google Cloud Secret Manager / IAM (ensure both `mlsc` and `backend-go` stay bound to the same `JWT_SECRET:latest`).
