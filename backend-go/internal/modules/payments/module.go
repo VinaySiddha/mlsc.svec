@@ -9,7 +9,9 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"log/slog"
 	"net/http"
+	"regexp"
 	"strings"
 	"time"
 
@@ -103,6 +105,36 @@ func VerifyCashfreeSignature(secret, timestamp string, rawBody []byte, signature
 	return hmac.Equal([]byte(expected), []byte(signature))
 }
 
+var invalidCustomerIDChars = regexp.MustCompile(`[^a-zA-Z0-9_-]+`)
+
+func sanitizeCustomerID(email string) string {
+	s := invalidCustomerIDChars.ReplaceAllString(strings.ToLower(strings.TrimSpace(email)), "_")
+	s = strings.Trim(s, "_-")
+	if s == "" {
+		return "guest_user"
+	}
+	if len(s) > 48 {
+		s = s[:48]
+	}
+	return s
+}
+
+func extractCashfreeError(raw []byte) string {
+	var body struct {
+		Message string `json:"message"`
+		Code    string `json:"code"`
+	}
+	if json.Unmarshal(raw, &body) == nil {
+		if body.Message != "" {
+			if body.Code != "" {
+				return fmt.Sprintf("%s (%s)", body.Message, body.Code)
+			}
+			return body.Message
+		}
+	}
+	return ""
+}
+
 type cfOrderReq struct {
 	OrderID       string  `json:"orderId"`
 	Amount        float64 `json:"amount"`
@@ -136,7 +168,7 @@ func (m *Module) createCashfreeOrder(w http.ResponseWriter, r *http.Request) {
 		"order_amount":   req.Amount,
 		"order_currency": "INR",
 		"customer_details": map[string]any{
-			"customer_id":    strings.ReplaceAll(strings.ToLower(req.CustomerEmail), "@", "_"),
+			"customer_id":    sanitizeCustomerID(req.CustomerEmail),
 			"customer_name":  req.CustomerName,
 			"customer_email": req.CustomerEmail,
 			"customer_phone": req.CustomerPhone,
@@ -161,7 +193,13 @@ func (m *Module) createCashfreeOrder(w http.ResponseWriter, r *http.Request) {
 	defer func() { _ = resp.Body.Close() }()
 	raw, _ := io.ReadAll(io.LimitReader(resp.Body, 128<<10))
 	if resp.StatusCode >= 400 {
-		httpx.Error(w, http.StatusBadGateway, "Cashfree order creation failed.")
+		detail := extractCashfreeError(raw)
+		slog.Warn("cashfree_create_order_failed", "status", resp.StatusCode, "detail", detail, "env", m.cf.Env)
+		if detail != "" {
+			httpx.Error(w, http.StatusBadGateway, fmt.Sprintf("Cashfree HTTP %d: %s", resp.StatusCode, detail))
+		} else {
+			httpx.Error(w, http.StatusBadGateway, "Cashfree order creation failed.")
+		}
 		return
 	}
 

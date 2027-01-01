@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"log/slog"
 	"net/http"
 	"regexp"
 	"strings"
@@ -612,7 +613,7 @@ func (m *Module) callCashfreeCreateOrder(r *http.Request, orderID string, amount
 		"order_amount":   amount,
 		"order_currency": "INR",
 		"customer_details": map[string]any{
-			"customer_id":    strings.ReplaceAll(strings.ToLower(email), "@", "_"),
+			"customer_id":    sanitizeCustomerID(email),
 			"customer_name":  name,
 			"customer_email": email,
 			"customer_phone": phone,
@@ -632,6 +633,11 @@ func (m *Module) callCashfreeCreateOrder(r *http.Request, orderID string, amount
 	defer func() { _ = resp.Body.Close() }()
 	raw, _ := io.ReadAll(io.LimitReader(resp.Body, 128<<10))
 	if resp.StatusCode >= 400 {
+		detail := extractCashfreeError(raw)
+		slog.Warn("cashfree_create_order_failed", "status", resp.StatusCode, "detail", detail, "env", m.cf.Env)
+		if detail != "" {
+			return nil, fmt.Errorf("cashfree returned HTTP %d: %s", resp.StatusCode, detail)
+		}
 		return nil, fmt.Errorf("cashfree returned HTTP %d", resp.StatusCode)
 	}
 	var out map[string]any

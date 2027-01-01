@@ -3,6 +3,7 @@ package middleware
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"net/http"
 	"strings"
 
@@ -50,6 +51,7 @@ func (a *Authenticator) RequireAuth(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		user, err := a.resolveUser(r)
 		if err != nil {
+			slog.Warn("auth_rejected", "path", r.URL.Path, "reason", err.Error())
 			httpx.Error(w, http.StatusUnauthorized, "Unauthorized: valid session required.")
 			return
 		}
@@ -160,6 +162,9 @@ func (a *Authenticator) verifySessionJWT(raw string) (SessionUser, error) {
 		return a.jwtSecret, nil
 	})
 	if err != nil || !tok.Valid {
+		if err != nil {
+			return SessionUser{}, err
+		}
 		return SessionUser{}, errors.New("invalid session jwt")
 	}
 	claims, ok := tok.Claims.(jwt.MapClaims)

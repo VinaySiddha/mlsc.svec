@@ -27,3 +27,31 @@ func TestVerifyCashfreeSignature(t *testing.T) {
 		t.Fatal("expected empty secret to fail")
 	}
 }
+
+func TestSanitizeCustomerID(t *testing.T) {
+	cases := map[string]string{
+		"vinay.siddha+test@gmail.com": "vinay_siddha_test_gmail_com",
+		"probe@example.com":           "probe_example_com",
+		"   ":                         "guest_user",
+	}
+	for in, want := range cases {
+		if got := sanitizeCustomerID(in); got != want {
+			t.Fatalf("sanitizeCustomerID(%q) = %q, want %q", in, got, want)
+		}
+	}
+	long := sanitizeCustomerID("abcdefghijklmnopqrstuvwxyz.abcdefghijklmnopqrstuvwxyz@example.com")
+	if len(long) > 48 {
+		t.Fatalf("expected length <= 48, got %d", len(long))
+	}
+}
+
+func TestExtractCashfreeError(t *testing.T) {
+	raw := []byte(`{"message":"customer_id must be alphanumeric","code":"customer_id_invalid"}`)
+	want := "customer_id must be alphanumeric (customer_id_invalid)"
+	if got := extractCashfreeError(raw); got != want {
+		t.Fatalf("got %q, want %q", got, want)
+	}
+	if got := extractCashfreeError([]byte(`not json`)); got != "" {
+		t.Fatalf("expected empty string, got %q", got)
+	}
+}
