@@ -1,7 +1,9 @@
 package events
 
 import (
+	"log/slog"
 	"net/http"
+	"regexp"
 	"strings"
 	"time"
 
@@ -14,6 +16,15 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
+
+// RollNoRegex enforces SVEC roll number format (e.g. 22A81A4344):
+// 2 digits, 1 uppercase letter, 2 digits, 1 uppercase letter, 4 digits.
+var RollNoRegex = regexp.MustCompile(`^[0-9]{2}[A-Z][0-9]{2}[A-Z][0-9]{4}$`)
+
+// IsValidRollNo trims/uppercases raw input and checks the 22A81A4344 pattern.
+func IsValidRollNo(raw string) bool {
+	return RollNoRegex.MatchString(strings.ToUpper(strings.TrimSpace(raw)))
+}
 
 // WithMailer attaches an optional SMTP mailer for reminder/feedback emails.
 func (m *Module) WithMailer(mail *mailer.Client) *Module {
@@ -59,6 +70,11 @@ func (h *Handler) Register(w http.ResponseWriter, r *http.Request) {
 	name := strings.TrimSpace(anyStr(req["name"]))
 	if email == "" || name == "" {
 		httpx.Error(w, http.StatusBadRequest, "Name and email are required.")
+		return
+	}
+	rollNo := strings.ToUpper(strings.TrimSpace(anyStr(req["rollNo"])))
+	if !IsValidRollNo(rollNo) {
+		httpx.Error(w, http.StatusBadRequest, "Invalid roll number. Use format 22A81A4344 (2 digits, 1 letter, 2 digits, 1 letter, 4 digits).")
 		return
 	}
 	userID := strings.TrimSpace(anyStr(req["userId"]))
@@ -109,7 +125,7 @@ func (h *Handler) Register(w http.ResponseWriter, r *http.Request) {
 		"name":         name,
 		"email":        email,
 		"phone":        strings.TrimSpace(anyStr(req["phone"])),
-		"rollNo":       strings.ToUpper(strings.TrimSpace(anyStr(req["rollNo"]))),
+		"rollNo":       rollNo,
 		"branch":       strings.TrimSpace(anyStr(req["branch"])),
 		"section":      strings.TrimSpace(anyStr(req["section"])),
 		"yearOfStudy":  strings.TrimSpace(anyStr(req["yearOfStudy"])),
@@ -125,6 +141,7 @@ func (h *Handler) Register(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusInternalServerError, "Failed to register for event.")
 		return
 	}
+	h.svc.repo.countsCache.Delete(eventID)
 
 	if userID != "" {
 		_, _ = h.svc.repo.fs.Collection("users").Doc(userID).Collection("registeredEvents").Doc(eventID).Set(ctx, map[string]any{
@@ -135,20 +152,22 @@ func (h *Handler) Register(w http.ResponseWriter, r *http.Request) {
 		}, firestore.MergeAll)
 	}
 
+	emailSent := false
 	if h.mail != nil && h.mail.Configured() && email != "" {
 		evTitle := fsutil.DefaultStr(fsutil.Str(evData, "title"), "MLSC Event")
 		evDate := fsutil.ISO(evData, "date")
 		evTime := fsutil.Str(evData, "time")
 		evVenue := fsutil.Str(evData, "venue")
 		evURL := fsutil.DefaultStr(fsutil.Str(evData, "eventLink"), "https://mlscsvec.com/events/"+eventID)
-		regID := ref.ID
-		go func() {
-			subj, body := mailer.EventRegistrationEmail(name, evTitle, evDate, evTime, evVenue, regID, 0, evURL)
-			_ = h.mail.SendHTML(email, subj, body)
-		}()
+		subj, body := mailer.EventRegistrationEmail(name, evTitle, evDate, evTime, evVenue, ref.ID, 0, evURL)
+		if sendErr := h.mail.SendHTML(email, subj, body); sendErr != nil {
+			slog.Warn("event_registration_email_failed", "eventId", eventID, "regId", ref.ID, "err", sendErr.Error())
+		} else {
+			emailSent = true
+		}
 	}
 
-	httpx.JSON(w, http.StatusCreated, map[string]any{"success": true, "id": ref.ID})
+	httpx.JSON(w, http.StatusCreated, map[string]any{"success": true, "id": ref.ID, "emailSent": emailSent})
 }
 
 func (h *Handler) GetRegistration(w http.ResponseWriter, r *http.Request) {
@@ -199,6 +218,7 @@ func (h *Handler) DeleteRegistration(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusInternalServerError, "Failed to delete registration.")
 		return
 	}
+	h.svc.repo.countsCache.Delete(eventID)
 	if userID != "" && httpx.IsValidDocID(userID) {
 		_, _ = h.svc.repo.fs.Collection("users").Doc(userID).Collection("registeredEvents").Doc(eventID).Delete(ctx)
 	}
@@ -234,11 +254,14 @@ func (h *Handler) sendEventBulkEmail(w http.ResponseWriter, r *http.Request, kin
 		return
 	}
 	sent, failed := 0, 0
+	now := time.Now().UTC().Format(time.RFC3339)
+	regCol := h.svc.repo.fs.Collection("events").Doc(id).Collection("registrations")
 	for _, reg := range regs {
 		if reg.Email == "" {
 			continue
 		}
 		var subject, body string
+		flagField, timeField := "reminderSent", "reminderSentAt"
 		if kind == "reminder" {
 			eventURL := ev.EventLink
 			if eventURL == "" {
@@ -246,6 +269,7 @@ func (h *Handler) sendEventBulkEmail(w http.ResponseWriter, r *http.Request, kin
 			}
 			subject, body = mailer.EventReminderEmail(reg.Name, ev.Title, ev.Date, ev.Time, ev.Venue, eventURL)
 		} else {
+			flagField, timeField = "feedbackSent", "feedbackSentAt"
 			link := ev.FeedbackLink
 			if link == "" {
 				link = "https://mlscsvec.com/events/" + ev.ID
@@ -254,9 +278,23 @@ func (h *Handler) sendEventBulkEmail(w http.ResponseWriter, r *http.Request, kin
 		}
 		if err := h.mail.SendHTML(reg.Email, subject, body); err != nil {
 			failed++
+			slog.Warn("event_bulk_email_failed", "kind", kind, "eventId", id, "regId", reg.ID, "err", err.Error())
 		} else {
 			sent++
+			_, _ = regCol.Doc(reg.ID).Update(r.Context(), []firestore.Update{
+				{Path: flagField, Value: true},
+				{Path: timeField, Value: now},
+			})
 		}
+	}
+	if sent > 0 && failed == 0 {
+		evFlag := "reminderAutoSentAt"
+		if kind != "reminder" {
+			evFlag = "feedbackAutoSentAt"
+		}
+		_, _ = h.svc.repo.fs.Collection("events").Doc(id).Set(r.Context(), map[string]any{
+			evFlag: now,
+		}, firestore.MergeAll)
 	}
 	httpx.JSON(w, http.StatusOK, map[string]any{"success": true, "sentCount": sent, "failedCount": failed})
 }

@@ -1,12 +1,14 @@
 package applications
 
 import (
+	"context"
 	"net/http"
 	"strings"
 	"time"
 
 	"cloud.google.com/go/firestore"
 	"github.com/VinaySiddha/mlsc.svec/backend-go/internal/app"
+	"github.com/VinaySiddha/mlsc.svec/backend-go/internal/platform/cache"
 	"github.com/VinaySiddha/mlsc.svec/backend-go/internal/platform/fsutil"
 	"github.com/VinaySiddha/mlsc.svec/backend-go/internal/platform/httpx"
 	"github.com/VinaySiddha/mlsc.svec/backend-go/internal/platform/mailer"
@@ -44,8 +46,10 @@ type AttendanceUpdateRequest struct {
 }
 
 type Module struct {
-	fs   *firestore.Client
-	mail *mailer.Client
+	fs           *firestore.Client
+	mail         *mailer.Client
+	enabledCache *cache.TTL[bool]
+	listCache    *cache.TTL[[]map[string]any]
 }
 
 func (m *Module) WithMailer(mail *mailer.Client) *Module {
@@ -53,8 +57,28 @@ func (m *Module) WithMailer(mail *mailer.Client) *Module {
 	return m
 }
 
-func NewModule(fs *firestore.Client) *Module { return &Module{fs: fs} }
-func (m *Module) Name() string               { return "applications" }
+func NewModule(fs *firestore.Client) *Module {
+	return &Module{
+		fs:           fs,
+		enabledCache: cache.NewTTL[bool](),
+		listCache:    cache.NewTTL[[]map[string]any](),
+	}
+}
+func (m *Module) Name() string { return "applications" }
+
+func (m *Module) isLoadingEnabled(ctx context.Context) bool {
+	if cached, ok := m.enabledCache.Get("enabled"); ok {
+		return cached
+	}
+	enabled := false
+	if doc, err := m.fs.Collection("settings").Doc("global").Get(ctx); err == nil && doc.Exists() {
+		if v, ok := doc.Data()["applicationsEnabled"].(bool); ok {
+			enabled = v
+		}
+	}
+	m.enabledCache.Set("enabled", enabled, 30*time.Second)
+	return enabled
+}
 
 func (m *Module) RegisterRoutes(r app.Routers, _ *middleware.Authenticator) {
 	// Public intake & status tracking
@@ -93,6 +117,13 @@ func (m *Module) RegisterRoutes(r app.Routers, _ *middleware.Authenticator) {
 }
 
 func (m *Module) list(w http.ResponseWriter, r *http.Request) {
+	if r.URL.Query().Get("force") != "true" && !m.isLoadingEnabled(r.Context()) {
+		httpx.JSON(w, http.StatusOK, map[string]any{
+			"applications": []map[string]any{},
+			"disabled":     true,
+		})
+		return
+	}
 	chapter := r.URL.Query().Get("chapter")
 	statusFilter := r.URL.Query().Get("status")
 	branchFilter := r.URL.Query().Get("branch")
@@ -101,25 +132,36 @@ func (m *Module) list(w http.ResponseWriter, r *http.Request) {
 	search := strings.ToLower(strings.TrimSpace(r.URL.Query().Get("search")))
 	attendedOnly := r.URL.Query().Get("attendedOnly") == "true"
 
-	// Read all docs and skip isArchived==true in Go so legacy docs missing isArchived are still shown.
-	it := m.fs.Collection("applications").Documents(r.Context())
-	defer it.Stop()
+	var rawDocs []map[string]any
+	if cached, ok := m.listCache.Get("all"); ok {
+		rawDocs = cached
+	} else {
+		// Read all docs and skip isArchived==true in Go so legacy docs missing isArchived are still shown.
+		it := m.fs.Collection("applications").Documents(r.Context())
+		defer it.Stop()
+		rawDocs = make([]map[string]any, 0)
+		for {
+			doc, err := it.Next()
+			if err == iterator.Done {
+				break
+			}
+			if err != nil {
+				httpx.Error(w, http.StatusInternalServerError, "Failed to list applications.")
+				return
+			}
+			d := doc.Data()
+			if fsutil.Bool(d, "isArchived") {
+				continue
+			}
+			d["id"] = doc.Ref.ID
+			rawDocs = append(rawDocs, d)
+		}
+		m.listCache.Set("all", rawDocs, 2*time.Minute)
+	}
 
 	out := make([]map[string]any, 0)
-	for {
-		doc, err := it.Next()
-		if err == iterator.Done {
-			break
-		}
-		if err != nil {
-			httpx.Error(w, http.StatusInternalServerError, "Failed to list applications.")
-			return
-		}
-		d := doc.Data()
-		if fsutil.Bool(d, "isArchived") {
-			continue
-		}
-		d["id"] = doc.Ref.ID
+	for _, d := range rawDocs {
+		docID := fsutil.Str(d, "id")
 		ch := fsutil.DefaultStr(fsutil.Str(d, "chapter"), "3.0")
 		st := fsutil.DefaultStr(fsutil.Str(d, "status"), "Received")
 		if chapter != "" && chapter != "all" && ch != chapter {
@@ -141,17 +183,30 @@ func (m *Module) list(w http.ResponseWriter, r *http.Request) {
 			continue
 		}
 		if search != "" {
-			hay := strings.ToLower(fsutil.Str(d, "name") + " " + fsutil.Str(d, "email") + " " + fsutil.Str(d, "rollNo") + " " + doc.Ref.ID)
+			hay := strings.ToLower(fsutil.Str(d, "name") + " " + fsutil.Str(d, "email") + " " + fsutil.Str(d, "rollNo") + " " + docID)
 			if !strings.Contains(hay, search) {
 				continue
 			}
 		}
 		out = append(out, d)
 	}
-	httpx.JSON(w, http.StatusOK, map[string]any{"applications": out})
+	httpx.JSON(w, http.StatusOK, map[string]any{"applications": out, "disabled": false})
 }
 
 func (m *Module) analytics(w http.ResponseWriter, r *http.Request) {
+	if r.URL.Query().Get("force") != "true" && !m.isLoadingEnabled(r.Context()) {
+		httpx.JSON(w, http.StatusOK, map[string]any{
+			"total":        0,
+			"attended":     0,
+			"hired":        0,
+			"rejected":     0,
+			"byBranch":     map[string]int{},
+			"byYear":       map[string]int{},
+			"byStatus":     map[string]int{},
+			"disabled":     true,
+		})
+		return
+	}
 	chapter := r.URL.Query().Get("chapter")
 	it := m.fs.Collection("applications").Documents(r.Context())
 	defer it.Stop()

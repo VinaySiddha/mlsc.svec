@@ -1,10 +1,15 @@
 import { z } from 'zod';
+import { ROLL_NO_REGEX, ROLL_NO_ERROR } from './event';
 
 export const applicationSchema = z.object({
   name: z.string().min(2, 'Name must be at least 2 characters.'),
   email: z.string().email('Please enter a valid email address.'),
   phone: z.string().min(1, 'Phone number is required.'),
-  rollNo: z.string().min(1, 'Roll number is required.'),
+  rollNo: z
+    .string()
+    .trim()
+    .transform((v) => v.toUpperCase())
+    .refine((v) => ROLL_NO_REGEX.test(v), ROLL_NO_ERROR),
   branch: z.string({ required_error: 'Please select your branch.' }),
   section: z.string({ required_error: 'Please select your section.' }),
   yearOfStudy: z.string({ required_error: 'Please select your year of study.' }),

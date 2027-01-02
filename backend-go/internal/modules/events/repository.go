@@ -7,6 +7,8 @@ import (
 	"time"
 
 	"cloud.google.com/go/firestore"
+	"cloud.google.com/go/firestore/apiv1/firestorepb"
+	"github.com/VinaySiddha/mlsc.svec/backend-go/internal/platform/cache"
 	"github.com/VinaySiddha/mlsc.svec/backend-go/internal/platform/fsutil"
 	"google.golang.org/api/iterator"
 	"google.golang.org/grpc/codes"
@@ -14,14 +16,36 @@ import (
 )
 
 type Repository struct {
-	fs *firestore.Client
+	fs          *firestore.Client
+	listCache   *cache.TTL[[]Event]
+	eventCache  *cache.TTL[Event]
+	countsCache *cache.TTL[[2]int]
 }
 
 func NewRepository(fs *firestore.Client) *Repository {
-	return &Repository{fs: fs}
+	return &Repository{
+		fs:          fs,
+		listCache:   cache.NewTTL[[]Event](),
+		eventCache:  cache.NewTTL[Event](),
+		countsCache: cache.NewTTL[[2]int](),
+	}
+}
+
+func (r *Repository) InvalidateCache(eventID string) {
+	r.listCache.Clear()
+	if eventID != "" {
+		r.eventCache.Delete(eventID)
+		r.countsCache.Delete(eventID)
+	} else {
+		r.eventCache.Clear()
+		r.countsCache.Clear()
+	}
 }
 
 func (r *Repository) ListEvents(ctx context.Context) ([]Event, error) {
+	if cached, ok := r.listCache.Get("all"); ok {
+		return cached, nil
+	}
 	// Read all events without OrderBy so documents with missing/mixed date types aren't skipped.
 	it := r.fs.Collection("events").Documents(ctx)
 	defer it.Stop()
@@ -40,10 +64,15 @@ func (r *Repository) ListEvents(ctx context.Context) ([]Event, error) {
 	sort.Slice(out, func(i, j int) bool {
 		return out[i].Date > out[j].Date
 	})
+	r.listCache.Set("all", out, 5*time.Minute)
 	return out, nil
 }
 
 func (r *Repository) GetEvent(ctx context.Context, id string) (*Event, error) {
+	if cached, ok := r.eventCache.Get(id); ok {
+		ev := cached
+		return &ev, nil
+	}
 	doc, err := r.fs.Collection("events").Doc(id).Get(ctx)
 	if err != nil {
 		if status.Code(err) == codes.NotFound {
@@ -52,6 +81,7 @@ func (r *Repository) GetEvent(ctx context.Context, id string) (*Event, error) {
 		return nil, fmt.Errorf("get event %s: %w", id, err)
 	}
 	ev := mapEvent(doc.Ref.ID, doc.Data())
+	r.eventCache.Set(id, ev, 2*time.Minute)
 	return &ev, nil
 }
 
@@ -76,6 +106,7 @@ func (r *Repository) CreateEvent(ctx context.Context, req UpsertEventRequest) (s
 	if _, err := docRef.Set(ctx, data); err != nil {
 		return "", fmt.Errorf("create event: %w", err)
 	}
+	r.InvalidateCache(docRef.ID)
 	return docRef.ID, nil
 }
 
@@ -99,6 +130,7 @@ func (r *Repository) UpdateEvent(ctx context.Context, id string, req UpsertEvent
 	if err != nil {
 		return fmt.Errorf("update event %s: %w", id, err)
 	}
+	r.InvalidateCache(id)
 	return nil
 }
 
@@ -107,6 +139,7 @@ func (r *Repository) DeleteEvent(ctx context.Context, id string) error {
 	if err != nil {
 		return fmt.Errorf("delete event %s: %w", id, err)
 	}
+	r.InvalidateCache(id)
 	return nil
 }
 
@@ -128,7 +161,38 @@ func (r *Repository) ListRegistrations(ctx context.Context, eventID string) ([]R
 	return out, nil
 }
 
+func aggregationCount(q firestore.Query, ctx context.Context) (int, error) {
+	res, err := q.NewAggregationQuery().WithCount("cnt").Get(ctx)
+	if err != nil {
+		return 0, err
+	}
+	v, ok := res["cnt"]
+	if !ok {
+		return 0, nil
+	}
+	if pv, ok := v.(*firestorepb.Value); ok {
+		return int(pv.GetIntegerValue()), nil
+	}
+	if i, ok := v.(int64); ok {
+		return int(i), nil
+	}
+	return 0, nil
+}
+
 func (r *Repository) GetEventCounts(ctx context.Context, eventID string) (total int, checkedIn int, err error) {
+	if cached, ok := r.countsCache.Get(eventID); ok {
+		return cached[0], cached[1], nil
+	}
+	regCol := r.fs.Collection("events").Doc(eventID).Collection("registrations")
+	total, err = aggregationCount(regCol.Query, ctx)
+	if err == nil {
+		checkedIn, err = aggregationCount(regCol.Where("checkedIn", "==", true), ctx)
+		if err == nil {
+			r.countsCache.Set(eventID, [2]int{total, checkedIn}, 2*time.Minute)
+			return total, checkedIn, nil
+		}
+	}
+	// Fallback if aggregation query is unavailable
 	regs, err := r.ListRegistrations(ctx, eventID)
 	if err != nil {
 		return 0, 0, err
@@ -138,6 +202,7 @@ func (r *Repository) GetEventCounts(ctx context.Context, eventID string) (total 
 			checkedIn++
 		}
 	}
+	r.countsCache.Set(eventID, [2]int{len(regs), checkedIn}, 2*time.Minute)
 	return len(regs), checkedIn, nil
 }
 
@@ -156,6 +221,7 @@ func (r *Repository) SetCheckIn(ctx context.Context, eventID, regID string, chec
 	if err != nil {
 		return "", fmt.Errorf("update check-in: %w", err)
 	}
+	r.countsCache.Delete(eventID)
 	return checkedInAtStr, nil
 }
 

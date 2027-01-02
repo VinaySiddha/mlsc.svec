@@ -22,11 +22,19 @@ export const eventFormSchema = z.object({
   timeline: z.any().optional(),
 });
 
+export const ROLL_NO_REGEX = /^[0-9]{2}[A-Z][0-9]{2}[A-Z][0-9]{4}$/;
+export const ROLL_NO_ERROR =
+  'Roll number must match format 22A81A4344 (2 digits, 1 letter, 2 digits, 1 letter, 4 digits).';
+
 export const registrationSchema = z.object({
   name: z.string().min(2, 'Name must be at least 2 characters.'),
   email: z.string().email('Please enter a valid email address.'),
   phone: z.string().min(1, 'Phone number is required.'),
-  rollNo: z.string().min(1, 'Roll number is required.'),
+  rollNo: z
+    .string()
+    .trim()
+    .transform((v) => v.toUpperCase())
+    .refine((v) => ROLL_NO_REGEX.test(v), ROLL_NO_ERROR),
   branch: z.string().min(1, 'Branch is required.'),
   yearOfStudy: z.string().min(1, 'Year of study is required.'),
 });

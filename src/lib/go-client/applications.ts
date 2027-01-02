@@ -85,7 +85,7 @@ export async function getApplications(params: {
   if (params.search) qs.set('search', params.search);
   if (params.attendedOnly) qs.set('attendedOnly', 'true');
 
-  const res = await goFetch<{ applications: any[] }>(
+  const res = await goFetch<{ applications: any[]; disabled?: boolean }>(
     `/v1/admin/applications${qs.toString() ? `?${qs.toString()}` : ''}`
   );
   if (!res.ok) {
@@ -95,6 +95,7 @@ export async function getApplications(params: {
       totalApplications: 0,
       currentPage: 1,
       hasNextPage: false,
+      disabled: false,
       filterCounts: {
         total: 0,
         attended: 0,
@@ -106,6 +107,26 @@ export async function getApplications(params: {
         domains: {},
       },
       error: res.error,
+    };
+  }
+  if (res.data.disabled) {
+    return {
+      applications: [],
+      totalCount: 0,
+      totalApplications: 0,
+      currentPage: 1,
+      hasNextPage: false,
+      disabled: true,
+      filterCounts: {
+        total: 0,
+        attended: 0,
+        manualSelected: 0,
+        aiRecommended: 0,
+        statuses: {},
+        branches: {},
+        years: {},
+        domains: {},
+      },
     };
   }
   let apps = res.data.applications || [];

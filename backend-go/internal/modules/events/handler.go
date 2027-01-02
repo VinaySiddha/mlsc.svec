@@ -10,8 +10,9 @@ import (
 )
 
 type Handler struct {
-	svc  *Service
-	mail *mailer.Client
+	svc        *Service
+	mail       *mailer.Client
+	cronSecret string
 }
 
 func NewHandler(svc *Service) *Handler {
@@ -19,6 +20,7 @@ func NewHandler(svc *Service) *Handler {
 }
 
 func (h *Handler) ListPublic(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "public, max-age=60, s-maxage=300")
 	evts, err := h.svc.ListEvents(r.Context())
 	if err != nil {
 		httpx.Error(w, http.StatusInternalServerError, "Failed to load events.")
@@ -42,6 +44,7 @@ func (h *Handler) GetPublic(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusNotFound, "Event not found.")
 		return
 	}
+	w.Header().Set("Cache-Control", "public, max-age=60, s-maxage=120")
 	httpx.JSON(w, http.StatusOK, map[string]any{"event": ev})
 }
 

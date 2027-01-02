@@ -51,13 +51,13 @@ func (m *Module) listUnifiedLogs(w http.ResponseWriter, r *http.Request) {
 	}
 
 	sources := []sourceSpec{
-		{col: "systemLogs", limit: 250, mapFn: mapSystemLog},
-		{col: "bugReports", limit: 100, mapFn: mapBugLog},
-		{col: "communityReports", limit: 100, mapFn: mapModerationLog},
-		{col: "contactMessages", limit: 100, mapFn: mapContactLog},
-		{col: "contributions", limit: 100, mapFn: mapContributorLog},
-		{col: "pullRequests", limit: 100, mapFn: mapPRLog},
-		{col: "serviceRequests", limit: 100, mapFn: mapServiceLog},
+		{col: "systemLogs", limit: 120, mapFn: mapSystemLog},
+		{col: "bugReports", limit: 40, mapFn: mapBugLog},
+		{col: "communityReports", limit: 40, mapFn: mapModerationLog},
+		{col: "contactMessages", limit: 40, mapFn: mapContactLog},
+		{col: "contributions", limit: 40, mapFn: mapContributorLog},
+		{col: "pullRequests", limit: 40, mapFn: mapPRLog},
+		{col: "serviceRequests", limit: 40, mapFn: mapServiceLog},
 	}
 
 	all := make([]UnifiedLogEntry, 0, 256)

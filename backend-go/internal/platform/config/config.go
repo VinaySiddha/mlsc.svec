@@ -20,6 +20,7 @@ type Config struct {
 	CashfreeAppID      string
 	CashfreeSecretKey  string
 	CashfreeEnv        string
+	CronSecret         string
 	AllowedCORSOrigins []string
 }
 
@@ -39,6 +40,7 @@ func Load() Config {
 	geminiKey := getEnv("GEMINI_API_KEY", os.Getenv("GOOGLE_API_KEY"))
 	cfAppID := cleanValue(os.Getenv("CASHFREE_APP_ID"))
 	cfSecret := cleanValue(os.Getenv("CASHFREE_SECRET_KEY"))
+	cronSecret := cleanValue(os.Getenv("CRON_SECRET"))
 
 	cfDefault := "sandbox"
 	if strings.HasPrefix(cfSecret, "cfsk_ma_prod_") {
@@ -70,6 +72,7 @@ func Load() Config {
 		CashfreeAppID:      cfAppID,
 		CashfreeSecretKey:  cfSecret,
 		CashfreeEnv:        cfEnv,
+		CronSecret:         cronSecret,
 		AllowedCORSOrigins: origins,
 	}
 }

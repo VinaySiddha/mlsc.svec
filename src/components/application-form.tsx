@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
+import { ROLL_NO_REGEX, ROLL_NO_ERROR } from "@/schemas/event";
 import { 
   Loader2, 
   ThumbsUp, 
@@ -69,7 +70,11 @@ const formSchema = z.object({
   name: z.string().min(2, "Name must be at least 2 characters."),
   email: z.string().email("Please enter a valid email address."),
   phone: z.string().regex(/^\d{10}$/, "Please enter a valid 10-digit phone number."),
-  rollNo: z.string().min(1, "Roll number is required."),
+  rollNo: z
+    .string()
+    .trim()
+    .transform((v) => v.toUpperCase())
+    .refine((v) => ROLL_NO_REGEX.test(v), ROLL_NO_ERROR),
   branch: z.string({ required_error: "Please select your branch." }),
   section: z.string({ required_error: "Please select your section." }),
   yearOfStudy: z.string({ required_error: "Please select your year of study." }),

@@ -1,8 +1,7 @@
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
-import { collection, query, orderBy, onSnapshot } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
+import { getNotifications } from '@/lib/go-client/content';
 import { MLSCLogo } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import { InteractiveButton } from '@/components/ui/interactive-button';
@@ -86,14 +85,17 @@ export function SiteHeader() {
 
     const [notifications, setNotifications] = useState<any[]>([]);
 
-    // Live Firestore ticker — updates in real-time when admin adds/removes announcements
+    // Fetch cached notifications via Go API (avoids per-visitor Firestore onSnapshot reads)
     useEffect(() => {
-        const q = query(collection(db, 'notifications'), orderBy('createdAt', 'desc'));
-        const unsub = onSnapshot(q, (snap) => {
-            const docs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-            setNotifications(docs);
+        let active = true;
+        getNotifications().then((res) => {
+            if (active && 'notifications' in res && Array.isArray(res.notifications)) {
+                setNotifications(res.notifications);
+            }
         });
-        return () => unsub();
+        return () => {
+            active = false;
+        };
     }, []);
 
     const tickerText = notifications.length > 0
