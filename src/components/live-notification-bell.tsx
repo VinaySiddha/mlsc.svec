@@ -1,8 +1,7 @@
 'use client';
 
 import { useEffect, useState, useRef } from 'react';
-import { collection, query, orderBy, onSnapshot, limit } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
+import { getNotifications } from '@/lib/go-client/content';
 import { Bell, Megaphone, X, ExternalLink, ArrowRight } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
@@ -68,44 +67,19 @@ export function LiveNotificationBell({ initialNotifications = [] }: LiveNotifica
   const prevCountRef = useRef(initialNotifications.length);
   const isFirstLoad = useRef(true);
 
-  // Live Firestore listener
+  // Fetch cached notifications via shared Go client (no per-visitor Firestore listener)
   useEffect(() => {
-    const q = query(
-      collection(db, 'notifications'),
-      orderBy('createdAt', 'desc'),
-      limit(20)
-    );
-
-    const unsub = onSnapshot(q, (snap) => {
-      const docs = snap.docs.map((d) => ({
-        id: d.id,
-        ...(d.data() as Omit<Notification, 'id'>),
-      }));
-
+    let active = true;
+    getNotifications().then((res) => {
+      if (!active || !('notifications' in res) || !Array.isArray(res.notifications)) return;
+      const docs = res.notifications as Notification[];
       setNotifications(docs);
-
-      // On first snapshot, just set the baseline count silently
-      if (isFirstLoad.current) {
-        prevCountRef.current = docs.length;
-        isFirstLoad.current = false;
-        return;
-      }
-
-      // New notifications arrived while page is open
-      const newCount = docs.length - prevCountRef.current;
-      if (newCount > 0) {
-        setUnread((u) => u + newCount);
-        const newest = docs[0];
-        toast({
-          title: '📣 New Announcement',
-          description: newest.message,
-          duration: 6000,
-        });
-      }
       prevCountRef.current = docs.length;
+      isFirstLoad.current = false;
     });
-
-    return () => unsub();
+    return () => {
+      active = false;
+    };
   }, [toast]);
 
   // Close on outside click

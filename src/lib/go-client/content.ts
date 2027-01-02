@@ -1,10 +1,40 @@
 import { notificationSchema } from '@/schemas/notification';
 import { goFetch, setBrowserCookie } from './core';
 
-export async function getNotifications() {
-  const res = await goFetch<{ notifications: { id: string; message: string }[] }>('/v1/notifications');
-  if (!res.ok) return { error: res.error };
-  return { notifications: res.data.notifications || [] };
+type NotificationsResult = {
+  notifications?: { id: string; message: string; createdAt?: any }[];
+  error?: string;
+};
+
+let cachedNotifs: { data: { id: string; message: string; createdAt?: any }[]; expiresAt: number } | null = null;
+let inflightNotifs: Promise<NotificationsResult> | null = null;
+
+export function invalidateNotificationsCache() {
+  cachedNotifs = null;
+  inflightNotifs = null;
+}
+
+export async function getNotifications(): Promise<NotificationsResult> {
+  const isBrowser = typeof window !== 'undefined';
+  if (isBrowser && cachedNotifs && Date.now() < cachedNotifs.expiresAt) {
+    return { notifications: cachedNotifs.data };
+  }
+  if (isBrowser && inflightNotifs) {
+    return inflightNotifs;
+  }
+  const promise = goFetch<{ notifications: { id: string; message: string; createdAt?: any }[] }>('/v1/notifications').then(
+    (res) => {
+      inflightNotifs = null;
+      if (!res.ok) return { error: res.error };
+      const list = res.data.notifications || [];
+      if (isBrowser) {
+        cachedNotifs = { data: list, expiresAt: Date.now() + 120_000 };
+      }
+      return { notifications: list };
+    }
+  );
+  if (isBrowser) inflightNotifs = promise;
+  return promise;
 }
 
 export async function addNotification(values: any) {
@@ -14,6 +44,7 @@ export async function addNotification(values: any) {
     method: 'POST',
     body: JSON.stringify({ message: parsed.data.message }),
   });
+  if (res.ok) invalidateNotificationsCache();
   return res.ok ? { success: true } : { error: res.error };
 }
 
@@ -22,6 +53,7 @@ export async function deleteNotification(id: string) {
     `/v1/admin/notifications/${encodeURIComponent(id)}`,
     { method: 'DELETE' }
   );
+  if (res.ok) invalidateNotificationsCache();
   return res.ok ? { success: true } : { error: res.error };
 }
 
@@ -125,6 +157,15 @@ export async function verifyAtsPaymentAction(paymentId: string, approve: boolean
     { method: 'POST', body: JSON.stringify({ approve }) }
   );
   return res.ok ? { success: true } : { success: false, error: res.error };
+}
+
+export async function setApplicationsEnabledAction(enabled: boolean) {
+  const res = await goFetch<{ success: boolean; applicationsEnabled: boolean }>(
+    '/v1/admin/settings/applications-loading',
+    { method: 'PATCH', body: JSON.stringify({ enabled }) }
+  );
+  if (!res.ok) return { error: res.error };
+  return { success: true, applicationsEnabled: res.data.applicationsEnabled };
 }
 
 export async function runAtsAnalysisAction(

@@ -7,7 +7,7 @@ import {
   query, 
   orderBy, 
   limit, 
-  onSnapshot, 
+  getDocs, 
   doc, 
   updateDoc,
   deleteDoc
@@ -134,106 +134,68 @@ export function OperationsCenter({ mode }: OperationsCenterProps) {
   const [deleteCollection, setDeleteCollection] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
-  // Subscribe ONLY to the active collection based on mode
+  // One-shot Firestore fetch per active mode (replaces persistent onSnapshot listeners to save reads)
   useEffect(() => {
+    let active = true;
     setLoading(true);
-    let unsubscribe = () => {};
 
-    if (mode === 'activity' || mode === 'errors') {
-      const q = query(collection(db, 'systemLogs'), orderBy('timestamp', 'desc'), limit(100));
-      unsubscribe = onSnapshot(q, (snapshot) => {
-        const logsList: LogEntry[] = [];
-        snapshot.forEach((doc) => {
-          logsList.push({ id: doc.id, ...doc.data() } as LogEntry);
-        });
-        setActivities(logsList.filter(l => l.type === 'activity'));
-        setErrors(logsList.filter(l => l.type === 'error'));
-        setLoading(false);
-      }, (err) => {
-        console.error("Logs listener error:", err);
-        setLoading(false);
-      });
-    } else if (mode === 'bugs') {
-      const q = query(collection(db, 'bugReports'), orderBy('createdAt', 'desc'), limit(50));
-      unsubscribe = onSnapshot(q, (snapshot) => {
-        const bugList: BugReport[] = [];
-        snapshot.forEach((doc) => {
-          bugList.push({ id: doc.id, ...doc.data() } as BugReport);
-        });
-        setBugs(bugList);
-        setLoading(false);
-      }, (err) => {
-        console.error("Bug reports listener error:", err);
-        setLoading(false);
-      });
-    } else if (mode === 'moderation') {
-      const q = query(collection(db, 'communityReports'), orderBy('createdAt', 'desc'), limit(50));
-      unsubscribe = onSnapshot(q, (snapshot) => {
-        const modList: CommunityReport[] = [];
-        snapshot.forEach((doc) => {
-          modList.push({ id: doc.id, ...doc.data() } as CommunityReport);
-        });
-        setModeration(modList);
-        setLoading(false);
-      }, (err) => {
-        console.error("Community reports listener error:", err);
-        setLoading(false);
-      });
-    } else if (mode === 'users') {
-      const q = query(collection(db, 'users'), orderBy('createdAt', 'desc'), limit(50));
-      unsubscribe = onSnapshot(q, (snapshot) => {
-        const usersList: UserProfile[] = [];
-        snapshot.forEach((doc) => {
-          usersList.push({ uid: doc.id, ...doc.data() } as UserProfile);
-        });
-        setUsers(usersList);
-        setLoading(false);
-      }, (err) => {
-        console.error("Users listener error:", err);
-        setLoading(false);
-      });
-    } else if (mode === 'contributors') {
-      const q = query(collection(db, 'contributions'), orderBy('createdAt', 'desc'), limit(50));
-      unsubscribe = onSnapshot(q, (snapshot) => {
-        const contribList: ContributorApplication[] = [];
-        snapshot.forEach((doc) => {
-          contribList.push({ id: doc.id, ...doc.data() } as ContributorApplication);
-        });
-        setContributors(contribList);
-        setLoading(false);
-      }, (err) => {
-        console.error("Contributions listener error:", err);
-        setLoading(false);
-      });
-    } else if (mode === 'pullrequests') {
-      const q = query(collection(db, 'pullRequests'), orderBy('createdAt', 'desc'), limit(50));
-      unsubscribe = onSnapshot(q, (snapshot) => {
-        const prList: PRSubmission[] = [];
-        snapshot.forEach((doc) => {
-          prList.push({ id: doc.id, ...doc.data() } as PRSubmission);
-        });
-        setPullRequests(prList);
-        setLoading(false);
-      }, (err) => {
-        console.error("PR submissions listener error:", err);
-        setLoading(false);
-      });
-    } else if (mode === 'ats-payments') {
-      const q = query(collection(db, 'atsPayments'), orderBy('createdAt', 'desc'), limit(100));
-      unsubscribe = onSnapshot(q, (snapshot) => {
-        const payList: any[] = [];
-        snapshot.forEach((doc) => {
-          payList.push({ id: doc.id, ...doc.data() });
-        });
-        setAtsPayments(payList);
-        setLoading(false);
-      }, (err) => {
-        console.error("ATS payments listener error:", err);
-        setLoading(false);
-      });
-    }
+    const load = async () => {
+      try {
+        if (mode === 'activity' || mode === 'errors') {
+          const snap = await getDocs(query(collection(db, 'systemLogs'), orderBy('timestamp', 'desc'), limit(100)));
+          if (!active) return;
+          const logsList: LogEntry[] = [];
+          snap.forEach((d) => logsList.push({ id: d.id, ...d.data() } as LogEntry));
+          setActivities(logsList.filter((l) => l.type === 'activity'));
+          setErrors(logsList.filter((l) => l.type === 'error'));
+        } else if (mode === 'bugs') {
+          const snap = await getDocs(query(collection(db, 'bugReports'), orderBy('createdAt', 'desc'), limit(50)));
+          if (!active) return;
+          const bugList: BugReport[] = [];
+          snap.forEach((d) => bugList.push({ id: d.id, ...d.data() } as BugReport));
+          setBugs(bugList);
+        } else if (mode === 'moderation') {
+          const snap = await getDocs(query(collection(db, 'communityReports'), orderBy('createdAt', 'desc'), limit(50)));
+          if (!active) return;
+          const modList: CommunityReport[] = [];
+          snap.forEach((d) => modList.push({ id: d.id, ...d.data() } as CommunityReport));
+          setModeration(modList);
+        } else if (mode === 'users') {
+          const snap = await getDocs(query(collection(db, 'users'), orderBy('createdAt', 'desc'), limit(50)));
+          if (!active) return;
+          const usersList: UserProfile[] = [];
+          snap.forEach((d) => usersList.push({ uid: d.id, ...d.data() } as UserProfile));
+          setUsers(usersList);
+        } else if (mode === 'contributors') {
+          const snap = await getDocs(query(collection(db, 'contributions'), orderBy('createdAt', 'desc'), limit(50)));
+          if (!active) return;
+          const contribList: ContributorApplication[] = [];
+          snap.forEach((d) => contribList.push({ id: d.id, ...d.data() } as ContributorApplication));
+          setContributors(contribList);
+        } else if (mode === 'pullrequests') {
+          const snap = await getDocs(query(collection(db, 'pullRequests'), orderBy('createdAt', 'desc'), limit(50)));
+          if (!active) return;
+          const prList: PRSubmission[] = [];
+          snap.forEach((d) => prList.push({ id: d.id, ...d.data() } as PRSubmission));
+          setPullRequests(prList);
+        } else if (mode === 'ats-payments') {
+          const snap = await getDocs(query(collection(db, 'atsPayments'), orderBy('createdAt', 'desc'), limit(100)));
+          if (!active) return;
+          const payList: any[] = [];
+          snap.forEach((d) => payList.push({ id: d.id, ...d.data() }));
+          setAtsPayments(payList);
+        }
+      } catch (err) {
+        console.error('Operations center fetch error:', err);
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
 
-    return () => unsubscribe();
+    load();
+    return () => {
+      active = false;
+    };
   }, [mode]);
 
   const handleResolveBug = async (id: string) => {

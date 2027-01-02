@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { db } from '@/lib/firebase';
-import { collection, query, where, onSnapshot } from 'firebase/firestore';
+import { collection, query, where, getDocs } from 'firebase/firestore';
 import { Github, Award, ShieldCheck, Heart, Terminal, Compass, LayoutGrid } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -35,31 +35,37 @@ export default function ContributorsPage() {
   const [hoveredId, setHoveredId] = useState<string | null>(null);
 
   useEffect(() => {
+    let active = true;
     const q = query(
       collection(db, 'contributions'),
       where('status', '==', 'approved')
     );
 
-    const unsubscribe = onSnapshot(q, (snapshot) => {
-      const list: Contributor[] = [];
-      snapshot.forEach((doc) => {
-        const data = doc.data();
-        list.push({
-          id: doc.id,
-          name: data.name || '',
-          github: data.github || '',
-          department: data.department || '',
-          skills: data.skills || '',
+    getDocs(q)
+      .then((snapshot) => {
+        if (!active) return;
+        const list: Contributor[] = [];
+        snapshot.forEach((doc) => {
+          const data = doc.data();
+          list.push({
+            id: doc.id,
+            name: data.name || '',
+            github: data.github || '',
+            department: data.department || '',
+            skills: data.skills || '',
+          });
         });
+        setContributors(list);
+        setLoading(false);
+      })
+      .catch((err) => {
+        console.error('Contributors load error:', err);
+        if (active) setLoading(false);
       });
-      setContributors(list);
-      setLoading(false);
-    }, (err) => {
-      console.error("Contributors load error:", err);
-      setLoading(false);
-    });
 
-    return () => unsubscribe();
+    return () => {
+      active = false;
+    };
   }, []);
 
   const displayContributors = contributors.length > 0 ? contributors : MOCK_CONTRIBUTORS;

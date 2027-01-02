@@ -7,7 +7,8 @@ import {
   getGlobalSettings, 
   updateChapterSettingsAction, 
   setActiveChapterAction,
-  createNewChapterAction 
+  createNewChapterAction,
+  setApplicationsEnabledAction,
 } from '@/lib/go-client';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
@@ -27,6 +28,7 @@ export function ChapterSettingsManager() {
   const [isPending, startTransition] = useTransition();
   const [newChapterName, setNewChapterName] = useState('');
   const [isCreating, setIsCreating] = useState(false);
+  const [savingAppsToggle, setSavingAppsToggle] = useState(false);
   
   const { toast } = useToast();
   const router = useRouter();
@@ -241,9 +243,67 @@ export function ChapterSettingsManager() {
 
   // Generate dynamic chapters list from database keys
   const chaptersList = Object.keys(settings?.chapters || {}).sort();
+  const applicationsEnabled = Boolean((settings as any)?.applicationsEnabled);
+
+  const handleToggleApplicationsLoading = async (checked: boolean) => {
+    setSavingAppsToggle(true);
+    const res = await setApplicationsEnabledAction(checked);
+    setSavingAppsToggle(false);
+    if ('error' in res && res.error) {
+      toast({
+        variant: 'destructive',
+        title: 'Failed to update setting',
+        description: res.error,
+      });
+      return;
+    }
+    setSettings((prev) => (prev ? ({ ...prev, applicationsEnabled: checked } as GlobalSettings) : null));
+    toast({
+      title: checked ? 'Applications Loading Enabled' : 'Applications Loading Paused',
+      description: checked
+        ? 'Admin pages will now load application records across chapters.'
+        : 'Skipped reading ~733+ application docs per load to conserve your 50k/day Firestore read quota.',
+    });
+    router.refresh();
+  };
 
   return (
     <div className="space-y-6">
+      {/* Global Firestore Read Saver Toggle */}
+      <Card className="bg-[#0B0B0D] border border-white/[0.08] rounded-2xl shadow-sm">
+        <CardContent className="p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2">
+              <Sparkles className="h-4 w-4 text-emerald-400" />
+              <span className="text-sm font-bold text-white">Applications Loading (All Chapters)</span>
+              <span
+                className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider border ${
+                  applicationsEnabled
+                    ? 'border-[#4285F4]/30 bg-[#4285F4]/10 text-[#7AB0FF]'
+                    : 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
+                }`}
+              >
+                {applicationsEnabled ? 'Active' : 'Paused · Saves Reads'}
+              </span>
+            </div>
+            <p className="text-xs text-white/50 max-w-xl leading-relaxed">
+              Turn this off after hiring concludes to stop loading chapter application archives on admin pages and chapter counts (~733+ Firestore reads saved per visit). Data stays safely stored.
+            </p>
+          </div>
+          <div className="flex items-center gap-3 shrink-0">
+            <Label htmlFor="apps-loading-toggle" className="text-xs font-medium text-white/70">
+              {applicationsEnabled ? 'On' : 'Off'}
+            </Label>
+            <Switch
+              id="apps-loading-toggle"
+              checked={applicationsEnabled}
+              disabled={savingAppsToggle}
+              onCheckedChange={handleToggleApplicationsLoading}
+            />
+          </div>
+        </CardContent>
+      </Card>
+
       {/* Active Chapter Selector & Chapter Creator */}
       <Card className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-2xl shadow-sm">
         <CardHeader className="p-6 border-b border-slate-100 dark:border-zinc-800">

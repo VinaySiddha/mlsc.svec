@@ -24,6 +24,7 @@ import (
 )
 
 var nonDigit = regexp.MustCompile(`\D+`)
+var rollNoRegex = regexp.MustCompile(`^[0-9]{2}[A-Z][0-9]{2}[A-Z][0-9]{4}$`)
 
 // WithMailer attaches an optional SMTP mailer for payment receipts/approvals.
 func (m *Module) WithMailer(mail *mailer.Client) *Module {
@@ -478,6 +479,13 @@ func (m *Module) createEventOrder(w http.ResponseWriter, r *http.Request) {
 	orderID := fmt.Sprintf("order_event_%d", time.Now().UnixMilli())
 	name, _ := req.RegistrationData["name"].(string)
 	email, _ := req.RegistrationData["email"].(string)
+	rollNoRaw, _ := req.RegistrationData["rollNo"].(string)
+	rollNo := strings.ToUpper(strings.TrimSpace(rollNoRaw))
+	if !rollNoRegex.MatchString(rollNo) {
+		httpx.Error(w, http.StatusBadRequest, "Invalid roll number. Use format 22A81A4344 (2 digits, 1 letter, 2 digits, 1 letter, 4 digits).")
+		return
+	}
+	req.RegistrationData["rollNo"] = rollNo
 	phoneRaw, _ := req.RegistrationData["phone"].(string)
 	phone := cleanPhone(phoneRaw)
 	returnURL := fmt.Sprintf("%s/donate/status?order_id=%s", strings.TrimRight(req.OriginURL, "/"), orderID)
@@ -546,25 +554,61 @@ func (m *Module) verifyEventOrder(w http.ResponseWriter, r *http.Request) {
 	}
 	eventID := fsutil.Str(p, "eventId")
 	evTitle := "MLSC Event"
+	evDate := ""
+	evTime := ""
+	evVenue := ""
+	evURL := "https://mlscsvec.com/events/" + eventID
 	if evDoc, err := m.fs.Collection("events").Doc(eventID).Get(ctx); err == nil && evDoc.Exists() {
-		evTitle = fsutil.DefaultStr(fsutil.Str(evDoc.Data(), "title"), "MLSC Event")
+		ed := evDoc.Data()
+		evTitle = fsutil.DefaultStr(fsutil.Str(ed, "title"), "MLSC Event")
+		evDate = fsutil.ISO(ed, "date")
+		evTime = fsutil.Str(ed, "time")
+		evVenue = fsutil.Str(ed, "venue")
+		if link := fsutil.Str(ed, "eventLink"); link != "" {
+			evURL = link
+		}
 	}
 	now := time.Now().UTC().Format(time.RFC3339)
+	regID := orderID
+	uid := fsutil.Str(p, "userId")
 	if regData != nil {
 		regData["registeredAt"] = now
 		regData["orderId"] = orderID
 		regData["paymentStatus"] = "PAID"
 		regData["amountPaid"] = p["amount"]
-		if uid := fsutil.Str(p, "userId"); uid != "" {
+		if uid != "" {
 			regData["userId"] = uid
 		}
-		_, _, _ = m.fs.Collection("events").Doc(eventID).Collection("registrations").Add(ctx, regData)
+		if ref, _, addErr := m.fs.Collection("events").Doc(eventID).Collection("registrations").Add(ctx, regData); addErr == nil {
+			regID = ref.ID
+		}
+		if uid != "" && httpx.IsValidDocID(uid) {
+			_, _ = m.fs.Collection("users").Doc(uid).Collection("registeredEvents").Doc(eventID).Set(ctx, map[string]any{
+				"eventId":      eventID,
+				"eventTitle":   evTitle,
+				"eventDate":    evDate,
+				"registeredAt": now,
+			}, firestore.MergeAll)
+		}
 	}
 	_, _ = pendingRef.Update(ctx, []firestore.Update{
 		{Path: "status", Value: "COMPLETED"},
 		{Path: "eventTitle", Value: evTitle},
 		{Path: "updatedAt", Value: now},
 	})
+	if m.mail != nil && m.mail.Configured() && email != "" {
+		var amt float64
+		switch v := p["amount"].(type) {
+		case float64:
+			amt = v
+		case int64:
+			amt = float64(v)
+		}
+		subj, body := mailer.EventRegistrationEmail(name, evTitle, evDate, evTime, evVenue, regID, amt, evURL)
+		if sendErr := m.mail.SendHTML(email, subj, body); sendErr != nil {
+			slog.Warn("paid_event_registration_email_failed", "eventId", eventID, "orderId", orderID, "err", sendErr.Error())
+		}
+	}
 	httpx.JSON(w, http.StatusOK, map[string]any{
 		"success": true, "status": "PAID", "type": "event",
 		"amount": p["amount"], "customerName": name, "customerEmail": email,

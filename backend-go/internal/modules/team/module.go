@@ -3,9 +3,11 @@ package team
 import (
 	"net/http"
 	"sort"
+	"time"
 
 	"cloud.google.com/go/firestore"
 	"github.com/VinaySiddha/mlsc.svec/backend-go/internal/app"
+	"github.com/VinaySiddha/mlsc.svec/backend-go/internal/platform/cache"
 	"github.com/VinaySiddha/mlsc.svec/backend-go/internal/platform/fsutil"
 	"github.com/VinaySiddha/mlsc.svec/backend-go/internal/platform/httpx"
 	"github.com/VinaySiddha/mlsc.svec/backend-go/internal/platform/mailer"
@@ -38,11 +40,14 @@ type Member struct {
 }
 
 type Module struct {
-	fs   *firestore.Client
-	mail *mailer.Client
+	fs          *firestore.Client
+	mail        *mailer.Client
+	publicCache *cache.TTL[map[string]any]
 }
 
-func NewModule(fs *firestore.Client) *Module { return &Module{fs: fs} }
+func NewModule(fs *firestore.Client) *Module {
+	return &Module{fs: fs, publicCache: cache.NewTTL[map[string]any]()}
+}
 func (m *Module) Name() string               { return "team" }
 
 func (m *Module) RegisterRoutes(r app.Routers, _ *middleware.Authenticator) {
@@ -73,6 +78,15 @@ func (m *Module) RegisterRoutes(r app.Routers, _ *middleware.Authenticator) {
 
 func (m *Module) listPublic(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
+	chapterFilter := r.URL.Query().Get("chapter")
+	cacheKey := "ch:" + chapterFilter
+	w.Header().Set("Cache-Control", "public, max-age=60, s-maxage=300")
+	if m.publicCache != nil {
+		if cached, ok := m.publicCache.Get(cacheKey); ok {
+			httpx.JSON(w, http.StatusOK, cached)
+			return
+		}
+	}
 	// Fetch without OrderBy so categories missing `order` aren't dropped or errored by Firestore.
 	catIt := m.fs.Collection("teamCategories").Documents(ctx)
 	defer catIt.Stop()
@@ -102,7 +116,6 @@ func (m *Module) listPublic(w http.ResponseWriter, r *http.Request) {
 		return cats[i].Order < cats[j].Order
 	})
 
-	chapterFilter := r.URL.Query().Get("chapter")
 	memIt := m.fs.Collection("teamMembers").Documents(ctx)
 	defer memIt.Stop()
 	members := make([]Member, 0)
@@ -136,10 +149,14 @@ func (m *Module) listPublic(w http.ResponseWriter, r *http.Request) {
 		})
 	}
 
-	httpx.JSON(w, http.StatusOK, map[string]any{
+	payload := map[string]any{
 		"categories": cats,
 		"members":    members,
-	})
+	}
+	if m.publicCache != nil {
+		m.publicCache.Set(cacheKey, payload, 5*time.Minute)
+	}
+	httpx.JSON(w, http.StatusOK, payload)
 }
 
 func (m *Module) deleteMember(w http.ResponseWriter, r *http.Request) {
@@ -151,6 +168,9 @@ func (m *Module) deleteMember(w http.ResponseWriter, r *http.Request) {
 	if _, err := m.fs.Collection("teamMembers").Doc(id).Delete(r.Context()); err != nil {
 		httpx.Error(w, http.StatusInternalServerError, "Failed to delete team member.")
 		return
+	}
+	if m.publicCache != nil {
+		m.publicCache.Clear()
 	}
 	httpx.JSON(w, http.StatusOK, map[string]any{"success": true})
 }

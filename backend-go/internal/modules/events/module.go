@@ -25,12 +25,14 @@ func (m *Module) RegisterRoutes(r app.Routers, _ *middleware.Authenticator) {
 	r.V1.Get("/events", m.handler.ListPublic)
 	r.V1.Get("/events/{id}", m.handler.GetPublic)
 	r.V1.Post("/events/{id}/register", m.handler.Register)
+	r.V1.Post("/events/automation/cron", m.handler.TriggerAutomationCron)
 
 	// Admin routes guarded by EventManagers (super_admin, admin, event_admin)
 	r.Admin.Group(func(adm chi.Router) {
 		adm.Use(middleware.RequireRole(roles.EventManagers...))
 		adm.Get("/events", m.handler.ListAdminWithStats)
 		adm.Post("/events", m.handler.Create)
+		adm.Post("/events/automation/run", m.handler.TriggerAutomationAdmin)
 		adm.Put("/events/{id}", m.handler.Update)
 		adm.Delete("/events/{id}", m.handler.Delete)
 		adm.Get("/events/{id}/registrations", m.handler.ListRegistrations)

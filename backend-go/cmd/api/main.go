@@ -1,6 +1,9 @@
 package main
 
 import (
+	"context"
+	"time"
+
 	"github.com/VinaySiddha/mlsc.svec/backend-go/internal/app"
 	"github.com/VinaySiddha/mlsc.svec/backend-go/internal/modules/ai"
 	"github.com/VinaySiddha/mlsc.svec/backend-go/internal/modules/applications"
@@ -37,12 +40,16 @@ func main() {
 	}
 
 	app.RunService("mlsc-api-gateway", func(fb *firebase.Client) []app.Module {
+		evMod := events.NewModule(fb.Firestore).WithMailer(mail).WithCronSecret(cfg.CronSecret)
+		if mail.Configured() {
+			evMod.StartScheduler(context.Background(), 4*time.Hour)
+		}
 		return []app.Module{
 			health.NewModule(fb.Firestore),
 			auth.NewModule(fb.Auth, fb.Firestore, cfg.JWTSecret, cfg.Env).WithMailer(mail),
 			storage.NewModule(fb),
 			ai.NewModule(cfg.GeminiAPIKey),
-			events.NewModule(fb.Firestore).WithMailer(mail),
+			evMod,
 			profile.NewModule(fb.Firestore),
 			users.NewModule(fb.Firestore).WithMailer(mail),
 			applications.NewModule(fb.Firestore).WithMailer(mail),

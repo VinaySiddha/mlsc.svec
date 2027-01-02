@@ -7,6 +7,7 @@ import (
 
 	"cloud.google.com/go/firestore"
 	"github.com/VinaySiddha/mlsc.svec/backend-go/internal/app"
+	"github.com/VinaySiddha/mlsc.svec/backend-go/internal/platform/cache"
 	"github.com/VinaySiddha/mlsc.svec/backend-go/internal/platform/httpx"
 	"github.com/VinaySiddha/mlsc.svec/backend-go/internal/platform/mailer"
 	"github.com/VinaySiddha/mlsc.svec/backend-go/internal/platform/middleware"
@@ -17,12 +18,13 @@ import (
 
 // Module manages site announcement ticker messages (`notifications`) and HTML email delivery (Gmail SMTP).
 type Module struct {
-	fs   *firestore.Client
-	mail *mailer.Client
+	fs    *firestore.Client
+	mail  *mailer.Client
+	cache *cache.TTL[[]map[string]any]
 }
 
 func NewModule(fs *firestore.Client, mail *mailer.Client) *Module {
-	return &Module{fs: fs, mail: mail}
+	return &Module{fs: fs, mail: mail, cache: cache.NewTTL[[]map[string]any]()}
 }
 
 func (m *Module) Name() string { return "notifications" }
@@ -39,7 +41,12 @@ func (m *Module) RegisterRoutes(r app.Routers, _ *middleware.Authenticator) {
 }
 
 func (m *Module) list(w http.ResponseWriter, r *http.Request) {
-	it := m.fs.Collection("notifications").OrderBy("createdAt", firestore.Desc).Limit(50).Documents(r.Context())
+	w.Header().Set("Cache-Control", "public, max-age=60, s-maxage=120")
+	if cached, ok := m.cache.Get("all"); ok {
+		httpx.JSON(w, http.StatusOK, map[string]any{"notifications": cached})
+		return
+	}
+	it := m.fs.Collection("notifications").OrderBy("createdAt", firestore.Desc).Limit(20).Documents(r.Context())
 	defer it.Stop()
 	items := make([]map[string]any, 0)
 	for {
@@ -55,6 +62,7 @@ func (m *Module) list(w http.ResponseWriter, r *http.Request) {
 		d["id"] = doc.Ref.ID
 		items = append(items, d)
 	}
+	m.cache.Set("all", items, 2*time.Minute)
 	httpx.JSON(w, http.StatusOK, map[string]any{"notifications": items})
 }
 
@@ -81,6 +89,7 @@ func (m *Module) create(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusInternalServerError, "Failed to add notification.")
 		return
 	}
+	m.cache.Clear()
 	httpx.JSON(w, http.StatusCreated, map[string]any{"success": true, "id": ref.ID})
 }
 
@@ -94,6 +103,7 @@ func (m *Module) delete(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusInternalServerError, "Failed to delete notification.")
 		return
 	}
+	m.cache.Clear()
 	httpx.JSON(w, http.StatusOK, map[string]any{"success": true})
 }
 
