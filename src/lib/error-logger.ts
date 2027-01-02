@@ -1,4 +1,4 @@
-import { logErrorAction } from '@/app/actions/log-actions';
+import { logErrorAction } from '@/lib/go-client/operations';
 
 /**
  * Logs a client-side or render error into the centralized Firestore logs.

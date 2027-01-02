@@ -13,7 +13,7 @@ import {
 import {
   getProfileEventActivity,
   type ProfileActivityResult,
-} from '@/app/actions/profile-actions';
+} from '@/lib/go-client/profile';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
 import type { UserProfile } from '@/types/user';

@@ -3,7 +3,7 @@
 import * as React from "react";
 import { ChevronsUpDown, FolderGit2 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { setAdminChapterAction } from "@/app/actions/settings-actions";
+import { setAdminChapterAction } from "@/lib/go-client/content";
 import { useToast } from "@/hooks/use-toast";
 
 import {

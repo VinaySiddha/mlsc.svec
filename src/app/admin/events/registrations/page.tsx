@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { ArrowLeft, PlusCircle, Sparkles } from 'lucide-react';
-import { getEventsWithStats } from '@/app/actions/admin-hub-actions';
+import { getEventsWithStats } from '@/lib/go-client/admin-hub';
 import { Button } from '@/components/ui/button';
 import { RegistrationsHubClient } from '@/components/admin/events/registrations-hub-client';
 

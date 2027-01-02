@@ -9,8 +9,8 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogClose } from '@/components/ui/dialog';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { registerForEvent } from '@/app/actions';
-import { createEventRegistrationOrderAction } from '@/app/actions/cashfree-actions';
+import { registerForEvent } from '@/lib/go-client';
+import { createEventRegistrationOrderAction } from '@/lib/go-client/payments';
 import Script from 'next/script';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2, Clock, Users, LogIn, Info } from 'lucide-react';
@@ -19,6 +19,7 @@ import { useAuth } from '@/lib/auth-context';
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
 import { logClientError } from '@/lib/error-logger';
+import { ROLL_NO_REGEX, ROLL_NO_ERROR } from '@/schemas/event';
 
 const branches = ["AIML", "CAI", "CIVIL", "CSDS", "CSE", "CST", "ECE", "ECT", "EEE", "MECH"];
 const years = ["1st", "2nd", "3rd", "4th"];
@@ -26,7 +27,11 @@ const years = ["1st", "2nd", "3rd", "4th"];
 const registrationSchema = z.object({
     name: z.string().min(2, 'Name is required.'),
     email: z.string().email('Please enter a valid email address.'),
-    rollNo: z.string().min(1, 'Roll number is required.'),
+    rollNo: z
+        .string()
+        .trim()
+        .transform((v) => v.toUpperCase())
+        .refine((v) => ROLL_NO_REGEX.test(v), ROLL_NO_ERROR),
     phone: z.string().regex(/^\d{10}$/, 'Please enter a valid 10-digit phone number.'),
     branch: z.string().min(1, "Please select your branch."),
     yearOfStudy: z.string().min(1, "Please select your year of study."),
@@ -239,7 +244,12 @@ export function EventRegistrationForm({ eventId, registrationOpen, deadline, lim
                                         <FormItem>
                                             <FormLabel>Roll No</FormLabel>
                                             <FormControl>
-                                                <Input placeholder="e.g., 22A91A4201" {...field} />
+                                                <Input
+                                                    placeholder="e.g., 22A81A4344"
+                                                    maxLength={10}
+                                                    {...field}
+                                                    onChange={(e) => field.onChange(e.target.value.toUpperCase())}
+                                                />
                                             </FormControl>
                                             <FormMessage />
                                         </FormItem>

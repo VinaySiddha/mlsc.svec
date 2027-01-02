@@ -5,12 +5,15 @@ import { Mail, MapPin, Clock, MessageSquare, Sparkles, HelpCircle } from "lucide
 import Link from "next/link";
 
 export const metadata: Metadata = {
-  title: "Contact Us — MLSC SVEC",
+  title: "Contact Us",
   description: "Get in touch with the Microsoft Learn Student Club at Sri Vasavi Engineering College. Reach out for event inquiries, partnerships, or community questions.",
+  alternates: {
+    canonical: "https://mlscsvec.com/contact/",
+  },
   openGraph: {
-    title: "Contact Us — MLSC SVEC",
+    title: "Contact Us | MLSC X SVEC",
     description: "Get in touch with the Microsoft Learn Student Club at Sri Vasavi Engineering College.",
-    url: "https://mlscsvec.com/contact",
+    url: "https://mlscsvec.com/contact/",
   },
 };
 

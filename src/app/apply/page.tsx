@@ -1,17 +1,20 @@
 import type { Metadata } from "next";
 import { ApplicationForm } from "@/components/application-form";
-import { getHiringStatus } from "@/app/actions";
+import { getHiringStatus } from "@/lib/go-client";
 import { Clock, ArrowLeft, Send, Sparkles, UserCheck, HelpCircle, Users } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 
 export const metadata: Metadata = {
-  title: "Apply — MLSC SVEC",
+  title: "Apply",
   description: "Apply to join Microsoft Learn Student Club SVEC. Be part of a community of student innovators, tech enthusiasts, and future leaders.",
+  alternates: {
+    canonical: "https://mlscsvec.com/apply/",
+  },
   openGraph: {
-    title: "Apply — MLSC SVEC",
+    title: "Apply | MLSC X SVEC",
     description: "Apply to join Microsoft Learn Student Club SVEC. Be part of a community of student innovators, tech enthusiasts, and future leaders.",
-    url: "https://mlscsvec.com/apply",
+    url: "https://mlscsvec.com/apply/",
   },
 };
 

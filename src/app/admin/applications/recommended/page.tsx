@@ -1,4 +1,4 @@
-import { getApplications } from "@/app/actions";
+import { getApplications } from "@/lib/go-client";
 import { Suspense } from "react";
 import { RecommendedDashboard } from "./recommended-dashboard";
 import { headers } from "next/headers";

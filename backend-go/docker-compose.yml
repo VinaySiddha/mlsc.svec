@@ -1,0 +1,55 @@
+# Local multi-service runner for MLSC SVEC Go microservices.
+# Run all services:   docker compose up --build
+# Run single gateway: docker compose --profile gateway up api
+
+services:
+  api:
+    profiles: ["gateway"]
+    build:
+      context: .
+      args:
+        TARGET: ./cmd/api
+    ports:
+      - "8080:8080"
+    env_file:
+      - .env
+
+  events-service:
+    build:
+      context: .
+      args:
+        TARGET: ./cmd/services/events
+    ports:
+      - "8081:8080"
+    env_file:
+      - .env
+
+  users-service:
+    build:
+      context: .
+      args:
+        TARGET: ./cmd/services/users
+    ports:
+      - "8082:8080"
+    env_file:
+      - .env
+
+  applications-service:
+    build:
+      context: .
+      args:
+        TARGET: ./cmd/services/applications
+    ports:
+      - "8083:8080"
+    env_file:
+      - .env
+
+  content-service:
+    build:
+      context: .
+      args:
+        TARGET: ./cmd/services/content
+    ports:
+      - "8084:8080"
+    env_file:
+      - .env

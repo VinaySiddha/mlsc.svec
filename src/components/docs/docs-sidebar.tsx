@@ -22,6 +22,8 @@ import {
   Menu,
   X,
   ExternalLink,
+  ChevronsDownUp,
+  ChevronsUpDown,
 } from "lucide-react";
 
 interface DocsSidebarProps {
@@ -43,18 +45,41 @@ const ICON_MAP: Record<string, React.ElementType> = {
   RefreshCw,
 };
 
+const NUM_COLORS: Record<string, string> = {
+  "01": "text-blue-400",
+  "02": "text-emerald-400",
+  "03": "text-cyan-400",
+  "04": "text-violet-400",
+  "05": "text-amber-400",
+  "06": "text-orange-400",
+  "07": "text-sky-400",
+  "08": "text-indigo-400",
+  "09": "text-rose-400",
+  "10": "text-teal-400",
+  "11": "text-lime-400",
+};
+
 export function DocsSidebar({ categories, onOpenSearch }: DocsSidebarProps) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [expandedCategories, setExpandedCategories] = useState<Record<string, boolean>>(() => {
     const initial: Record<string, boolean> = {};
     categories.forEach((cat) => {
-      // Expand if currently active or default top 3
       const isActive = cat.docs.some((doc) => doc.path === pathname);
       initial[cat.id] = isActive || ["01-introduction", "02-getting-started", "07-technical-documentation"].includes(cat.id);
     });
     return initial;
   });
+
+  const allExpanded = categories.every((c) => expandedCategories[c.id]);
+
+  const toggleAll = () => {
+    const next: Record<string, boolean> = {};
+    categories.forEach((c) => {
+      next[c.id] = !allExpanded;
+    });
+    setExpandedCategories(next);
+  };
 
   const toggleCategory = (catId: string) => {
     setExpandedCategories((prev) => ({
@@ -66,73 +91,87 @@ export function DocsSidebar({ categories, onOpenSearch }: DocsSidebarProps) {
   const SidebarContent = () => (
     <div className="flex flex-col h-full py-4 text-sm">
       {/* Search Bar Trigger */}
-      <div className="px-4 mb-4">
+      <div className="px-4 mb-3">
         <button
           onClick={() => {
             onOpenSearch();
             setMobileOpen(false);
           }}
-          className="w-full flex items-center justify-between px-3 py-2 text-xs text-neutral-400 bg-neutral-900/90 hover:bg-neutral-800 border border-neutral-800 hover:border-neutral-700 rounded-lg transition-all shadow-inner group"
+          className="w-full flex items-center justify-between px-3 py-2 text-xs text-neutral-400 bg-white/[0.04] hover:bg-white/[0.07] border border-white/10 hover:border-[#4285F4]/40 rounded-xl transition-all group"
         >
           <div className="flex items-center gap-2">
-            <Search className="w-3.5 h-3.5 text-neutral-500 group-hover:text-[#4285F4] transition-colors" />
-            <span>Search docs...</span>
+            <Search className="w-3.5 h-3.5 text-neutral-500 group-hover:text-[#7AB0FF] transition-colors" />
+            <span>Quick search...</span>
           </div>
-          <kbd className="text-[10px] bg-neutral-800 text-neutral-400 px-1.5 py-0.5 rounded border border-neutral-700 font-mono">
+          <kbd className="text-[10px] bg-black/40 text-neutral-400 px-1.5 py-0.5 rounded border border-white/10 font-mono">
             ⌘K
           </kbd>
         </button>
       </div>
 
-      {/* Docs Overview Link */}
-      <div className="px-4 mb-3">
+      {/* Overview + Expand/Collapse */}
+      <div className="px-4 mb-3 flex items-center gap-1.5">
         <Link
           href="/docs"
           onClick={() => setMobileOpen(false)}
-          className={`flex items-center gap-2.5 px-3 py-2 rounded-lg font-medium transition-all ${
-            pathname === "/docs"
-              ? "bg-[#4285F4]/15 text-[#4285F4] border border-[#4285F4]/30"
-              : "text-neutral-400 hover:text-white hover:bg-neutral-900"
+          className={`flex-1 flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold transition-all ${
+            pathname === "/docs" || pathname === "/docs/"
+              ? "bg-[#4285F4]/15 text-[#7AB0FF] border border-[#4285F4]/30 shadow-[0_0_20px_rgba(66,133,244,0.12)]"
+              : "text-neutral-300 hover:text-white hover:bg-white/[0.05] border border-transparent"
           }`}
         >
-          <BookOpen className="w-4 h-4 text-[#4285F4]" />
-          <span>Documentation Overview</span>
+          <BookOpen className="w-3.5 h-3.5 text-[#4285F4]" />
+          <span>Overview Hub</span>
         </Link>
+        <button
+          type="button"
+          onClick={toggleAll}
+          title={allExpanded ? "Collapse all sections" : "Expand all sections"}
+          aria-label={allExpanded ? "Collapse all sections" : "Expand all sections"}
+          className="h-8 w-8 shrink-0 flex items-center justify-center rounded-xl border border-white/[0.08] bg-white/[0.03] text-neutral-400 hover:text-white hover:bg-white/[0.07] transition-colors"
+        >
+          {allExpanded ? (
+            <ChevronsDownUp className="w-3.5 h-3.5" />
+          ) : (
+            <ChevronsUpDown className="w-3.5 h-3.5" />
+          )}
+        </button>
       </div>
 
       {/* Categories Navigation */}
-      <div className="flex-1 overflow-y-auto px-4 space-y-3 custom-scrollbar">
+      <div className="flex-1 overflow-y-auto px-3 space-y-2 custom-scrollbar">
         {categories.map((cat) => {
           const IconComponent = ICON_MAP[cat.iconName] || FileText;
           const isExpanded = !!expandedCategories[cat.id];
           const hasActiveDoc = cat.docs.some((doc) => doc.path === pathname);
+          const numColor = NUM_COLORS[cat.number] || "text-[#4285F4]";
 
           return (
-            <div key={cat.id} className="space-y-1">
-              {/* Category Header */}
+            <div key={cat.id} className="space-y-0.5">
               <button
                 onClick={() => toggleCategory(cat.id)}
-                className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-md text-xs font-semibold tracking-wide transition-colors ${
-                  hasActiveDoc ? "text-white" : "text-neutral-400 hover:text-neutral-200"
+                className={`w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-semibold tracking-wide transition-colors ${
+                  hasActiveDoc
+                    ? "text-white bg-white/[0.05]"
+                    : "text-neutral-400 hover:text-neutral-100 hover:bg-white/[0.03]"
                 }`}
               >
-                <div className="flex items-center gap-2">
-                  <span className="text-[10px] font-mono font-bold text-[#4285F4]/80">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className={`text-[10px] font-mono font-bold ${numColor} shrink-0`}>
                     {cat.number}
                   </span>
-                  <IconComponent className="w-3.5 h-3.5 text-neutral-500" />
+                  <IconComponent className={`w-3.5 h-3.5 shrink-0 ${hasActiveDoc ? numColor : "text-neutral-500"}`} />
                   <span className="truncate">{cat.title}</span>
                 </div>
                 {isExpanded ? (
-                  <ChevronDown className="w-3.5 h-3.5 text-neutral-500" />
+                  <ChevronDown className="w-3.5 h-3.5 text-neutral-500 shrink-0" />
                 ) : (
-                  <ChevronRight className="w-3.5 h-3.5 text-neutral-500" />
+                  <ChevronRight className="w-3.5 h-3.5 text-neutral-600 shrink-0" />
                 )}
               </button>
 
-              {/* Sub-documents list */}
               {isExpanded && (
-                <div className="ml-4 pl-2 border-l border-neutral-800/80 space-y-0.5">
+                <div className="ml-4 pl-2.5 border-l border-white/[0.07] space-y-0.5 py-0.5">
                   {cat.docs.map((doc) => {
                     const isActive = pathname === doc.path;
                     return (
@@ -140,10 +179,10 @@ export function DocsSidebar({ categories, onOpenSearch }: DocsSidebarProps) {
                         key={doc.slug}
                         href={doc.path}
                         onClick={() => setMobileOpen(false)}
-                        className={`block px-2 py-1.5 text-xs rounded transition-all truncate ${
+                        className={`block px-2.5 py-1.5 text-xs rounded-md transition-all truncate ${
                           isActive
-                            ? "font-medium text-[#4285F4] bg-[#4285F4]/10 border-l-2 border-[#4285F4] -ml-[9px] pl-[7px]"
-                            : "text-neutral-400 hover:text-white hover:bg-neutral-900/60"
+                            ? "font-semibold text-[#7AB0FF] bg-[#4285F4]/10 border-l-2 border-[#4285F4] -ml-[11px] pl-[11px]"
+                            : "text-neutral-400 hover:text-white hover:bg-white/[0.04]"
                         }`}
                         title={doc.title}
                       >
@@ -159,58 +198,54 @@ export function DocsSidebar({ categories, onOpenSearch }: DocsSidebarProps) {
       </div>
 
       {/* Footer Quick Links */}
-      <div className="px-4 pt-3 mt-auto border-t border-neutral-800/80">
-        <a
-          href="https://github.com/MLSC-SVEC/mlsc.svec"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex items-center justify-between px-2 py-1.5 text-xs text-neutral-400 hover:text-white transition-colors"
+      <div className="px-4 pt-3 mt-auto border-t border-white/[0.07]">
+        <Link
+          href="/"
+          className="flex items-center justify-between px-2.5 py-2 rounded-lg text-xs text-neutral-400 hover:text-white hover:bg-white/[0.04] transition-colors"
         >
-          <span>GitHub Repository</span>
+          <span>Back to Main Site</span>
           <ExternalLink className="w-3.5 h-3.5 text-neutral-500" />
-        </a>
+        </Link>
       </div>
     </div>
   );
 
   return (
     <>
-      {/* Mobile Sticky Bar */}
-      <div className="lg:hidden sticky top-16 z-30 flex items-center justify-between px-4 py-2.5 bg-neutral-950/95 backdrop-blur border-b border-neutral-800">
+      <div className="lg:hidden sticky top-16 z-30 flex items-center justify-between px-4 py-2.5 bg-[#070709]/95 backdrop-blur-xl border-b border-white/[0.07]">
         <button
           onClick={() => setMobileOpen(true)}
-          className="flex items-center gap-2 text-xs font-medium text-neutral-300 hover:text-white"
+          className="flex items-center gap-2 text-xs font-semibold text-neutral-200 hover:text-white"
         >
           <Menu className="w-4 h-4 text-[#4285F4]" />
-          <span>Documentation Menu</span>
+          <span>Docs Menu</span>
         </button>
 
         <button
           onClick={onOpenSearch}
-          className="flex items-center gap-1.5 px-2.5 py-1 text-xs text-neutral-400 bg-neutral-900 border border-neutral-800 rounded-md"
+          className="flex items-center gap-1.5 px-2.5 py-1 text-xs text-neutral-300 bg-white/[0.05] border border-white/10 rounded-lg"
         >
           <Search className="w-3.5 h-3.5" />
           <span>Search</span>
         </button>
       </div>
 
-      {/* Mobile Drawer Backdrop */}
       {mobileOpen && (
         <div
           className="lg:hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm"
           onClick={() => setMobileOpen(false)}
         >
           <div
-            className="fixed inset-y-0 left-0 w-4/5 max-w-xs bg-neutral-950 border-r border-neutral-800 flex flex-col"
+            className="fixed inset-y-0 left-0 w-4/5 max-w-xs bg-[#070709] border-r border-white/10 flex flex-col shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between px-4 py-3 border-b border-neutral-800">
-              <span className="font-semibold text-sm text-white">Documentation</span>
+            <div className="flex items-center justify-between px-4 py-3 border-b border-white/[0.08]">
+              <span className="font-bold text-sm text-white">Documentation</span>
               <button
                 onClick={() => setMobileOpen(false)}
-                className="text-neutral-400 hover:text-white"
+                className="text-neutral-400 hover:text-white p-1 rounded-lg hover:bg-white/10"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
             </div>
             <div className="flex-1 overflow-hidden">
@@ -220,8 +255,7 @@ export function DocsSidebar({ categories, onOpenSearch }: DocsSidebarProps) {
         </div>
       )}
 
-      {/* Desktop Fixed Left Sidebar */}
-      <aside className="hidden lg:block w-72 shrink-0 sticky top-16 h-[calc(100vh-4rem)] border-r border-neutral-800/80 bg-neutral-950/60 backdrop-blur">
+      <aside className="hidden lg:block w-72 shrink-0 sticky top-16 h-[calc(100vh-4rem)] border-r border-white/[0.07] bg-[#070709]/65 backdrop-blur-xl">
         <SidebarContent />
       </aside>
     </>

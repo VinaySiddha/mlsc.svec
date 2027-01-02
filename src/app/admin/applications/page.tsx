@@ -1,4 +1,4 @@
-import { getApplications } from "@/app/actions";
+import { getApplications } from "@/lib/go-client";
 import { Suspense } from "react";
 import { ApplicationsTable } from "@/components/applications-table";
 import { AdminFilters } from "@/components/admin-filters";
@@ -70,15 +70,44 @@ function ApplicationsDashboardSkeleton({ panelDomain }: { panelDomain?: string }
     creativity: "Creativity",
   };
   const description = panelDomain
-    ? `Applications for the ${domainLabels[panelDomain]} domain.`
+    ? `Loading applications for ${domainLabels[panelDomain]}...`
     : `Loading applications...`;
 
   return (
-    <div className="p-10">
-      <div className="mb-8">
-        <h2 className="text-3xl font-black tracking-tighter">Applications.</h2>
-        <p className="text-muted-foreground font-medium">{description}</p>
+    <div className="space-y-6 p-4 md:p-6 max-w-[1600px] mx-auto animate-pulse">
+      <p className="sr-only">{description}</p>
+      {/* KPI strip skeleton */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+        {Array.from({ length: 6 }).map((_, i) => (
+          <div
+            key={i}
+            className="rounded-2xl border border-white/[0.08] bg-black/30 p-3 space-y-2"
+          >
+            <div className="flex items-center justify-between">
+              <div className="h-2.5 w-14 rounded bg-white/[0.06]" />
+              <div className="h-3.5 w-3.5 rounded-full bg-white/[0.06]" />
+            </div>
+            <div className="h-7 w-12 rounded-lg bg-white/[0.08]" />
+          </div>
+        ))}
       </div>
+
+      {/* Filter toolbar skeleton */}
+      <div className="rounded-2xl border border-white/[0.08] bg-black/40 p-4 md:p-5 space-y-4">
+        <div className="flex flex-col lg:flex-row gap-3">
+          <div className="h-10 flex-1 rounded-xl bg-white/[0.05]" />
+          <div className="flex gap-2">
+            <div className="h-10 w-28 rounded-xl bg-white/[0.05]" />
+            <div className="h-10 w-28 rounded-xl bg-white/[0.05]" />
+          </div>
+        </div>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <div key={i} className="h-9 rounded-xl bg-white/[0.04]" />
+          ))}
+        </div>
+      </div>
+
       <ApplicationsTableSkeleton />
     </div>
   );
@@ -108,7 +137,7 @@ async function ApplicationsDashboard({
   const lastVisibleId = typeof searchParams.lastVisibleId === 'string' ? searchParams.lastVisibleId : undefined;
   const attendedOnly = typeof searchParams.attendedOnly === 'string' ? searchParams.attendedOnly === 'true' : undefined;
 
-  const { applications, hasNextPage, currentPage, filterCounts, totalApplications } = await getApplications({
+  const { applications, hasNextPage, currentPage, filterCounts, totalApplications, disabled } = await getApplications({
     panelDomain,
     search,
     searchBy,
@@ -124,6 +153,32 @@ async function ApplicationsDashboard({
     lastVisibleId,
     attendedOnly,
   }) as any;
+
+  if (disabled) {
+    return (
+      <div className="p-10 sm:p-14 text-center space-y-4">
+        <div className="mx-auto inline-flex items-center gap-2 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-emerald-300">
+          Firestore Read Saver Active
+        </div>
+        <h2 className="text-xl sm:text-2xl font-bold text-white">
+          Applications loading is paused
+        </h2>
+        <p className="text-xs sm:text-sm text-white/50 max-w-md mx-auto leading-relaxed">
+          Since hiring is completed, loading applications across chapters is disabled globally to save your 50k/day Firestore free-tier reads. Your records remain safely stored and untouched.
+        </p>
+        {(userRole === 'super_admin' || userRole === 'admin') && (
+          <div className="pt-2">
+            <a
+              href="/admin/hiring-settings"
+              className="inline-flex items-center gap-2 rounded-xl bg-[#4285F4] hover:bg-blue-500 px-4 py-2 text-xs font-semibold text-white transition-colors"
+            >
+              Manage in Global Settings
+            </a>
+          </div>
+        )}
+      </div>
+    );
+  }
 
   const filterData = {
     statuses: ['Received', 'Invited to Interview', 'Interviewed', 'Interview Done', 'Thank You For Attending', 'Hired', 'Rejected'],

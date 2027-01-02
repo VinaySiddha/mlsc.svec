@@ -81,7 +81,6 @@ export function DocsSearchModal({ isOpen, onClose, docs }: DocsSearchModalProps)
         onClick={(e) => e.stopPropagation()}
         onKeyDown={handleKeyDown}
       >
-        {/* Search Input Bar */}
         <div className="flex items-center px-4 py-3.5 border-b border-neutral-800 bg-neutral-900/50">
           <Search className="w-5 h-5 text-neutral-400 mr-3 shrink-0" />
           <input
@@ -92,7 +91,7 @@ export function DocsSearchModal({ isOpen, onClose, docs }: DocsSearchModalProps)
               setQuery(e.target.value);
               setSelectedIndex(0);
             }}
-            placeholder="Search documentation, guides, APIs, policies..."
+            placeholder="Search documentation, SOPs, architecture, APIs..."
             className="w-full bg-transparent text-sm text-white placeholder-neutral-500 focus:outline-none"
           />
           {query && (
@@ -105,7 +104,6 @@ export function DocsSearchModal({ isOpen, onClose, docs }: DocsSearchModalProps)
           </kbd>
         </div>
 
-        {/* Results List */}
         <div className="max-h-96 overflow-y-auto p-2 divide-y divide-neutral-900 custom-scrollbar">
           {filteredDocs.length === 0 ? (
             <div className="py-12 text-center text-neutral-500 text-sm">
@@ -144,7 +142,6 @@ export function DocsSearchModal({ isOpen, onClose, docs }: DocsSearchModalProps)
           )}
         </div>
 
-        {/* Footer info */}
         <div className="px-4 py-2 border-t border-neutral-900 bg-neutral-950 flex items-center justify-between text-[11px] text-neutral-500 font-mono">
           <div className="flex items-center gap-3">
             <span>Navigate: ↑ ↓</span>

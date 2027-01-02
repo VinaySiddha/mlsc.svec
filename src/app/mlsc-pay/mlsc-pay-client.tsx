@@ -27,7 +27,7 @@ import {
   initiateMLSCPaymentAction, 
   getGatewaySettingsAction, 
   submitMLSCManualPaymentAction 
-} from '@/app/actions/mlsc-pay-actions';
+} from '@/lib/go-client/payments';
 
 export function MLSCPayClient() {
   const { toast } = useToast();

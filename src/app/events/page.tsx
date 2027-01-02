@@ -4,22 +4,25 @@ import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import NextImage from "next/image";
 import { format } from "date-fns";
-import { getEvents } from "@/app/actions";
+import { getEvents } from "@/lib/go-client";
 import { ScrollReveal } from "@/components/motion/scroll-reveal";
 import { StaggerContainer, StaggerItem } from "@/components/motion/stagger-container";
 import { Button } from "@/components/ui/button";
 
 export const metadata: Metadata = {
-  title: "Events — MLSC SVEC",
+  title: "Events",
   description: "Explore upcoming and past events hosted by Microsoft Learn Student Club SVEC — workshops, hackathons, bootcamps, and more.",
+  alternates: {
+    canonical: "https://mlscsvec.com/events/",
+  },
   openGraph: {
-    title: "Events — MLSC SVEC",
+    title: "Events | MLSC X SVEC",
     description: "Explore upcoming and past events hosted by Microsoft Learn Student Club SVEC — workshops, hackathons, bootcamps, and more.",
-    url: "https://mlscsvec.com/events",
+    url: "https://mlscsvec.com/events/",
   },
 };
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 300;
 
 const staticEvents = [
   {

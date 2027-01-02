@@ -4,7 +4,7 @@ import * as React from "react"
 import { Form, Field as FormischField, reset, useForm } from "@formisch/react"
 import type { SubmitHandler } from "@formisch/react"
 import { toast } from "@/hooks/use-toast"
-import { submitContactForm } from "@/app/actions/contact-actions"
+import { submitContactForm } from "@/lib/go-client/operations"
 import * as v from "valibot"
 
 import { Button } from "@/components/ui/button"

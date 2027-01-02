@@ -11,6 +11,7 @@ const nextConfig = {
     serverFunctions: false,
   },
   poweredByHeader: false,
+  compress: true,
   async headers() {
     return [
       {
@@ -21,6 +22,36 @@ const nextConfig = {
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
           { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
           { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains; preload' },
+        ],
+      },
+      {
+        source: '/_next/static/(.*)',
+        headers: [
+          { key: 'Cache-Control', value: 'public, max-age=31536000, immutable' },
+        ],
+      },
+      {
+        source: '/fonts/(.*)',
+        headers: [
+          { key: 'Cache-Control', value: 'public, max-age=31536000, immutable' },
+        ],
+      },
+      {
+        source: '/images/(.*)',
+        headers: [
+          { key: 'Cache-Control', value: 'public, max-age=604800, s-maxage=2592000, stale-while-revalidate=2592000' },
+        ],
+      },
+      {
+        source: '/:path*.:ext(png|jpg|jpeg|webp|avif|svg|ico|woff2|ttf)',
+        headers: [
+          { key: 'Cache-Control', value: 'public, max-age=604800, s-maxage=2592000, stale-while-revalidate=2592000' },
+        ],
+      },
+      {
+        source: '/ads.txt',
+        headers: [
+          { key: 'Cache-Control', value: 'public, max-age=86400, s-maxage=86400' },
         ],
       },
     ];
@@ -40,6 +71,8 @@ const nextConfig = {
   ],
   transpilePackages: ['framer-motion'],
   images: {
+    formats: ['image/avif', 'image/webp'],
+    minimumCacheTTL: 604800,
     localPatterns: [
       {
         pathname: '/api/image',

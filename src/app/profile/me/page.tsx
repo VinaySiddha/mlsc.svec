@@ -11,7 +11,7 @@ import {
 import {
   getProfileEventActivity,
   type ProfileActivityResult,
-} from '@/app/actions/profile-actions';
+} from '@/lib/go-client/profile';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';

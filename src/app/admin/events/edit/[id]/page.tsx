@@ -1,4 +1,4 @@
-import { getEventById } from "@/app/actions";
+import { getEventById } from "@/lib/go-client";
 import { EventForm } from "@/components/event-form";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft, ExternalLink, Sparkles, Users } from "lucide-react";

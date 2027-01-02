@@ -3,12 +3,15 @@ import type { Metadata } from "next";
 import Image from "next/image";
 
 export const metadata: Metadata = {
-  title: "Projects — MLSC SVEC",
+  title: "Projects",
   description: "Discover projects built by Microsoft Learn Student Club SVEC members — open-source tools, apps, and community contributions.",
+  alternates: {
+    canonical: "https://mlscsvec.com/projects/",
+  },
   openGraph: {
-    title: "Projects — MLSC SVEC",
+    title: "Projects | MLSC X SVEC",
     description: "Discover projects built by Microsoft Learn Student Club SVEC members — open-source tools, apps, and community contributions.",
-    url: "https://mlscsvec.com/projects",
+    url: "https://mlscsvec.com/projects/",
   },
 };
 

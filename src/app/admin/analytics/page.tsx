@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { headers, cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { ArrowLeft, BarChart3 } from 'lucide-react';
-import { getAnalyticsData, getApplications, getGlobalSettings } from '@/app/actions';
+import { getAnalyticsData, getApplications, getGlobalSettings } from '@/lib/go-client';
 import { AdminDashboardAnalytics } from '@/components/admin-dashboard-analytics';
 import { Button } from '@/components/ui/button';
 
@@ -23,7 +23,7 @@ export default async function AnalyticsPage() {
 
   const cookieStore = await cookies();
   const adminChapter =
-    cookieStore.get('admin_chapter')?.value || settingsResult.settings?.activeChapter || '3.0';
+    cookieStore.get('admin_chapter')?.value || settingsResult.settings?.activeChapter || '4.0';
 
   const appsResult = await getApplications({ fetchAll: true, chapter: adminChapter });
   const applications = 'applications' in appsResult ? appsResult.applications || [] : [];

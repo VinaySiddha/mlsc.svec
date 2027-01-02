@@ -11,8 +11,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { Megaphone } from 'lucide-react';
-import { collection, query, orderBy, limit, onSnapshot } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
+import { getNotifications } from '@/lib/go-client/content';
 import Link from 'next/link';
 
 export function CelebrationPopup() {
@@ -29,19 +28,11 @@ export function CelebrationPopup() {
     const hasSeenPopup = sessionStorage.getItem('hasSeenCelebrationPopup');
     if (hasSeenPopup) return;
 
-    // Listen for the latest notification in real-time
-    const q = query(
-      collection(db, 'notifications'),
-      orderBy('createdAt', 'desc'),
-      limit(1)
-    );
-
-    const unsub = onSnapshot(q, (snap) => {
-      if (snap.empty) return;
-
-      const latest = snap.docs[0].data();
-      const msg = latest.message as string;
-
+    let active = true;
+    getNotifications().then((res) => {
+      if (!active || !('notifications' in res) || !Array.isArray(res.notifications)) return;
+      const latest = res.notifications[0];
+      const msg = latest?.message;
       if (!seenRef.current && msg) {
         seenRef.current = true;
         setMessage(msg);
@@ -50,7 +41,9 @@ export function CelebrationPopup() {
       }
     });
 
-    return () => unsub();
+    return () => {
+      active = false;
+    };
   }, []);
 
   if (!mounted || !isOpen || !message) return null;

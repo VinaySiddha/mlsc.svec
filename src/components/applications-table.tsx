@@ -7,7 +7,7 @@ import { format } from 'date-fns';
 import { Award, Bot, CheckCircle2, Circle, Loader2, Sparkles, Star, Trash2, UserCheck, Zap } from "lucide-react";
 import { useState, useTransition } from "react";
 import { ApplicationsTableSkeleton } from "./applications-table-skeleton";
-import { updateAttendance, toggleRecommendation, deleteApplicationAction } from "@/app/actions";
+import { updateAttendance, toggleRecommendation, deleteApplicationAction } from "@/lib/go-client";
 import { useToast } from "@/hooks/use-toast";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";

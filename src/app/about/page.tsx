@@ -8,12 +8,15 @@ import { Button } from "@/components/ui/button";
 import { ContactForm } from "@/components/contact-form";
 
 export const metadata: Metadata = {
-  title: "About — MLSC SVEC",
+  title: "About",
   description: "Learn about Microsoft Learn Student Club at Sri Vasavi Engineering College — our mission, history, and the team driving student innovation.",
+  alternates: {
+    canonical: "https://mlscsvec.com/about/",
+  },
   openGraph: {
-    title: "About — MLSC SVEC",
+    title: "About | MLSC X SVEC",
     description: "Learn about Microsoft Learn Student Club at Sri Vasavi Engineering College — our mission, history, and the team driving student innovation.",
-    url: "https://mlscsvec.com/about",
+    url: "https://mlscsvec.com/about/",
   },
 };
 

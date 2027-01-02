@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { getSystemHealthAction } from '@/app/actions/log-actions';
+import { getSystemHealthAction } from '@/lib/go-client/operations';
 import { 
   Activity, CheckCircle2, AlertTriangle, RefreshCw, 
   Server, Database, Cpu, Mail, ArrowLeft, ExternalLink, Clock

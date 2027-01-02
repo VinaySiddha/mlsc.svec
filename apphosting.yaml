@@ -21,6 +21,10 @@ env:
     value: "376409105264"
   - variable: NEXT_PUBLIC_FIREBASE_APP_ID
     value: "1:376409105264:web:fe8daa1d8724e7d13e25b5"
+  - variable: NEXT_PUBLIC_GO_API_URL
+    value: "https://backend-go-376409105264.us-central1.run.app"
+  - variable: GO_API_URL
+    value: "https://backend-go-376409105264.us-central1.run.app"
 
   # Secrets stored in Google Cloud Secret Manager.
   # Create and grant access with:

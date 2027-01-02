@@ -24,7 +24,7 @@ import {
 import Link from "next/link";
 import Script from "next/script";
 import { useToast } from "@/hooks/use-toast";
-import { createCashfreeOrderAction } from "@/app/actions/cashfree-actions";
+import { createCashfreeOrderAction } from "@/lib/go-client/payments";
 import { db } from "@/lib/firebase";
 import { collection, getDocs, query, where, orderBy } from "firebase/firestore";
 

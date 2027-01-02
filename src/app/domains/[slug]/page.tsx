@@ -537,12 +537,19 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const domain = domainDataRegistry[slug];
   if (!domain) {
     return {
-      title: "Domain Not Found — MLSC SVEC",
+      title: "Domain Not Found",
     };
   }
+  const canonical = `https://mlscsvec.com/domains/${slug}/`;
   return {
-    title: `${domain.name} — Domains — MLSC SVEC`,
+    title: `${domain.name} Roadmap`,
     description: domain.description,
+    alternates: { canonical },
+    openGraph: {
+      title: `${domain.name} | MLSC X SVEC`,
+      description: domain.description,
+      url: canonical,
+    },
   };
 }
 

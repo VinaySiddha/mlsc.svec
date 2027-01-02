@@ -48,7 +48,6 @@ function CodeBlock({ inline, className, children, ...props }: CodeBlockProps) {
 
   return (
     <div className="relative my-6 rounded-xl overflow-hidden border border-neutral-800 bg-neutral-950 shadow-xl group">
-      {/* Code Header Bar */}
       <div className="flex items-center justify-between px-4 py-2 bg-neutral-900/80 border-b border-neutral-800/80 text-xs font-mono text-neutral-400">
         <span className="uppercase font-semibold text-neutral-400">{language || "text"}</span>
         <button
@@ -70,7 +69,6 @@ function CodeBlock({ inline, className, children, ...props }: CodeBlockProps) {
         </button>
       </div>
 
-      {/* Code Content */}
       <pre className="p-4 overflow-x-auto text-xs sm:text-sm font-mono text-neutral-200 leading-relaxed custom-scrollbar">
         <code>{children}</code>
       </pre>
@@ -111,7 +109,6 @@ function HeadingRenderer({ level, children }: { level: number; children: React.R
 }
 
 function BlockquoteRenderer({ children }: { children: React.ReactNode }) {
-  // Check if callout format
   const contentString = React.Children.toArray(children)
     .map((c) => (typeof c === "string" ? c : ""))
     .join("");

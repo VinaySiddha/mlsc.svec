@@ -9,6 +9,7 @@ export interface DocMeta {
   categoryTitle: string;
   description: string;
   publishedAt?: string;
+  author?: string;
   readingTime: number;
   path: string;
 }
@@ -68,7 +69,7 @@ const CATEGORY_MAP: Record<string, { title: string; number: string; icon: string
     title: "Technical Systems",
     number: "07",
     icon: "Code2",
-    description: "Next.js architecture, Firestore schemas, APIs, CI/CD, and troubleshooting.",
+    description: "Next.js 16 + Go 1.23 architecture, 126+ REST APIs, 25 Firestore collections, App Hosting CI/CD, and 2027 review.",
   },
   "08-projects": {
     title: "Projects & Architecture",
@@ -153,6 +154,10 @@ export function getAllDocCategories(): DocCategory[] {
       const slug = file.replace(/\.md$/, "");
       const title = data.title || slug;
       const description = data.description || "";
+      const author =
+        typeof data.author === "string"
+          ? data.author
+          : data.author?.name || "Vinay Siddha";
       const readingTime = calculateReadingTime(content);
 
       docs.push({
@@ -162,6 +167,7 @@ export function getAllDocCategories(): DocCategory[] {
         categoryTitle: catConfig.title,
         description,
         publishedAt: data.publishedAt,
+        author,
         readingTime,
         path: `/docs/${catDir.name}/${slug}`,
       });
@@ -203,6 +209,10 @@ export function getDocBySlug(category: string, slug: string): DocContent | null 
     categoryTitle: catConfig.title,
     description: data.description || "",
     publishedAt: data.publishedAt,
+    author:
+      typeof data.author === "string"
+        ? data.author
+        : data.author?.name || "Vinay Siddha",
     readingTime,
     path: `/docs/${category}/${slug}`,
     content,

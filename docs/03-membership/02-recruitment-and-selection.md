@@ -2,7 +2,7 @@
 title: 'Recruitment & Selection Process'
 status: 'published'
 author:
-  name: 'MLSC SVEC Core Team'
+  name: 'Vinay Siddha'
   picture: 'https://mlscsvec.com/favicon.ico'
 slug: '02-recruitment-and-selection'
 description: 'End-to-end recruitment lifecycle: panel provisioning, participant application, automated confirmation, round-robin panel assignment, and structured evaluation.'

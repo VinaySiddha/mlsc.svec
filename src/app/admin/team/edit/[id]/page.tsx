@@ -1,5 +1,5 @@
 
-import { getTeamMemberById, getTeamCategories } from "@/app/actions";
+import { getTeamMemberById, getTeamCategories } from "@/lib/go-client";
 import { TeamMemberForm } from "@/components/team-member-form";
 import { MLSCLogo } from "@/components/icons";
 import { Button } from "@/components/ui/button";
